@@ -45,7 +45,6 @@ private:
     std::uint64_t            client_info_{0};
     std::uint64_t            client_base_{0};
     std::uint64_t            bone_base_{0};
-    int                      peb_mode_{-1};
 
     std::thread              worker_;
     std::atomic<bool>        running_{false};

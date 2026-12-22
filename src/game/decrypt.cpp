@@ -3,6 +3,7 @@
 // dump : bnet 12-3 cod.exe
 #include "game/decrypt.h"
 #include "game/offsets_live.h"
+#include <cmath>
 #include <cstring>
 
 #ifdef _MSC_VER
