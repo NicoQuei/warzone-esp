@@ -1,5 +1,5 @@
 #pragma once
-// decrypt.h — Warzone Steam 0x6A6D4AEF decrypt functions
+// decrypt.h — Warzone Battle.net 0x6B029255 decrypt functions
 #include <cstdint>
 #include <cstring>
 
@@ -30,7 +30,6 @@ inline bool is_heap(std::uint64_t p) {
 
 std::uint64_t get_refdef_ptr(ReadFn fn, void* ctx, std::uint64_t base);
 std::uint64_t decrypt_client_info(ReadFn fn, void* ctx, std::uint64_t base, std::uint64_t peb);
-int            probe_client_info_mode(ReadFn fn, void* ctx, std::uint64_t base, std::uint64_t peb);
 std::uint64_t decrypt_client_base(ReadFn fn, void* ctx, std::uint64_t base, std::uint64_t peb, std::uint64_t client_info);
 std::uint64_t decrypt_bone_base(ReadFn fn, void* ctx, std::uint64_t base, std::uint64_t peb);
 std::uint16_t get_bone_index(ReadFn fn, void* ctx, std::uint64_t base, std::uint32_t bone_index);

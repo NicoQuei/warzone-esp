@@ -7,7 +7,7 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 ## ANTES DE TUDO — O que voce precisa ter
 
 - Windows 10 ou 11 (64 bits)
-- Warzone instalado e atualizado (pela **Steam**)
+- Warzone instalado e atualizado (pela **Battle.net**)
 - Internet (pra baixar o que precisa)
 
 ---
@@ -107,7 +107,7 @@ setup.bat
 
 ## PASSO 5 — Abrir o Warzone
 
-1. Abra o Warzone pelo Steam normalmente
+1. Abra o Warzone pelo Battle.net normalmente
 2. ENTRE NUMA PARTIDA (nao fique so no lobby — tem que estar em jogo)
 3. Vá nas configuracoes de video do Warzone:
    - **Modo de tela:** coloque **"Janela sem Bordas"** (Fullscreen Borderless)

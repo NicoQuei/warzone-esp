@@ -42,7 +42,7 @@ bool GameState::start() {
     dbg::init("wz_debug.log");
     dbg::sep();
     dbg::log("[INIT] WZ-ESP Debug Log\n");
-    dbg::log("[INIT] Build: Steam 0x6A6D4AEF offsets\n");
+    dbg::log("[INIT] Build: Battle.net 0x6B029255 offsets\n");
     dbg::sep();
 
     auto pid = mem::find_process_by_name(s.process_name);
@@ -161,11 +161,7 @@ bool GameState::init_decrypt_ctx() {
     }
     dbg::log("[OK]   client_info_enc = 0x%llX\n", (unsigned long long)*enc_ci);
 
-    // Probe PEB mode
-    peb_mode_ = probe_client_info_mode(reader_fn, &ctx, base, peb_);
-    dbg::log("[INFO] PEB mode probe result = %d\n", peb_mode_);
-
-    // Decrypt client_info
+    // Decrypt client_info (Bnet — single path, no mode)
     client_info_ = decrypt_client_info(reader_fn, &ctx, base, peb_);
     dbg::ptr("client_info", client_info_);
 
@@ -220,12 +216,16 @@ bool GameState::init_decrypt_ctx() {
             auto valid = reader_.read<std::uint32_t>(
                 static_cast<std::uintptr_t>(player_addr + off::player::valid));
             if (valid && *valid != 0) {
-                auto hp = reader_.read<std::int32_t>(
-                    static_cast<std::uintptr_t>(player_addr + off::player::health));
+                int hp_v = -1;
+                if (off::player::health != 0) {
+                    auto hp = reader_.read<std::int32_t>(
+                        static_cast<std::uintptr_t>(player_addr + off::player::health));
+                    hp_v = hp.value_or(-1);
+                }
                 auto team = reader_.read<std::int32_t>(
                     static_cast<std::uintptr_t>(player_addr + off::player::team));
                 dbg::log("  [%d] valid=%u hp=%d team=%d\n",
-                         i, *valid, hp.value_or(-1), team.value_or(-1));
+                         i, *valid, hp_v, team.value_or(-1));
             }
         }
     }
@@ -344,9 +344,14 @@ bool GameState::read_players(Snapshot& snap) {
             static_cast<std::uintptr_t>(player_addr + off::player::valid));
         if (!valid || *valid == 0) continue;
 
-        auto hp = reader_.read<std::int32_t>(
-            static_cast<std::uintptr_t>(player_addr + off::player::health));
-        if (!hp || *hp <= 0 || *hp > 1000) continue;
+        // Health: if offset is known, read it; otherwise assume alive
+        std::int32_t hp_val = 100;
+        if (off::player::health != 0) {
+            auto hp = reader_.read<std::int32_t>(
+                static_cast<std::uintptr_t>(player_addr + off::player::health));
+            if (!hp || *hp <= 0 || *hp > 1000) continue;
+            hp_val = *hp;
+        }
 
         // Position: player has a pointer at pos offset -> then read pos_data
         auto pos_ptr = reader_.read<std::uint64_t>(
@@ -370,7 +375,7 @@ bool GameState::read_players(Snapshot& snap) {
         Player pl{};
         pl.client_num = i;
         pl.position = position;
-        pl.health = *hp;
+        pl.health = hp_val;
         pl.max_health = 100;
         pl.team = team.value_or(-1);
         pl.alive = true;
