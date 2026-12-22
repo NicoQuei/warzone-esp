@@ -7,9 +7,8 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 ## ANTES DE TUDO — O que voce precisa ter
 
 - Windows 10 ou 11 (64 bits)
-- Warzone instalado e atualizado (Steam)
-- Arquivo `DriversCloud_amd64.sys` (peca pra quem te mandou o projeto)
-- Internet (pra baixar o Visual Studio se nao tiver)
+- Warzone instalado e atualizado (pela **Steam**)
+- Internet (pra baixar o que precisa)
 
 ---
 
@@ -18,7 +17,7 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 1. Acesse: https://github.com/NicoQuei/warzone-esp
 2. Clique no botao verde **"Code"**
 3. Clique em **"Download ZIP"**
-4. Vai baixar um arquivo chamado `warzone-esp-master.zip`
+4. Vai baixar um arquivo chamado `warzone-esp-main.zip`
 5. Clique com botao direito no ZIP → **"Extrair tudo"**
 6. Escolha extrair em `C:\warzone-esp\`
    - Se nao conseguir em C:\, pode ser na area de trabalho
@@ -28,13 +27,27 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
 ---
 
-## PASSO 2 — Colocar o driver na pasta
+## PASSO 2 — Baixar e instalar o driver (DriversCloud)
 
-1. Pegue o arquivo `DriversCloud_amd64.sys`
-2. Copie ele pra DENTRO da pasta `C:\warzone-esp\` (a mesma pasta do setup.bat)
-3. Confira que esta la: voce deve ver `setup.bat` e `DriversCloud_amd64.sys` na mesma pasta
+O ESP precisa de um driver especial pra funcionar. Ele vem de um programa chamado DriversCloud (programa legitimo de detectar hardware do PC).
 
-**Se voce nao tem esse arquivo:** peca pra quem te mandou o projeto. Sem ele nada funciona.
+1. Acesse: https://www.driverscloud.com/en/start
+2. Clique em **"Install"** (ou "Download")
+3. Vai baixar um instalador (tipo `DriversCloud_setup.exe`)
+4. Abra o instalador e instale normalmente (Next, Next, Install)
+5. Quando terminar de instalar, o arquivo que a gente precisa ja esta no seu PC
+6. Agora voce precisa achar o arquivo `DriversCloud_amd64.sys`:
+   - Abra o **Explorador de Arquivos**
+   - Va ate `C:\Windows\System32\drivers\`
+   - Procure o arquivo **DriversCloud_amd64.sys**
+   - Se nao achar la, procure na pasta onde o programa foi instalado
+     (geralmente `C:\Program Files\DriversCloud\` ou similar)
+7. **Copie** o arquivo `DriversCloud_amd64.sys` pra dentro da pasta do projeto
+   (a mesma pasta onde esta o `setup.bat`, tipo `C:\warzone-esp\`)
+
+**Como conferir:** abra a pasta `C:\warzone-esp\` e voce deve ver `setup.bat` E `DriversCloud_amd64.sys` juntos na mesma pasta.
+
+**Se nao achar o arquivo:** no Windows, aperte Win+S e digite `DriversCloud_amd64.sys` na busca. Ele mostra onde esta.
 
 ---
 
