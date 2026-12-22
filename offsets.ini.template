@@ -1,0 +1,73 @@
+# offsets.ini — fill against the exact build you plan to run.
+# Values may be decimal or hex (0xNNN). Boolean values: true/false.
+# Keys are case-insensitive. Unknown keys are ignored.
+# Anything not listed stays OFFSET_UNKNOWN and the resolver refuses to run.
+#
+# PATTERNS vs NUMERIC offsets:
+#   For a global referenced by a RIP-relative instruction (common in IW),
+#   prefer a pattern: paste the raw bytes of the instruction with the
+#   displacement wildcarded, and the resolver finds the actual RVA at
+#   runtime. Patterns survive minor patches that just shuffle layout.
+#
+#   pat_*         — IDA-syntax byte pattern, e.g. "48 8B 05 ?? ?? ?? ?? ..."
+#   pat_*_disp    — byte offset of the rel32 inside the match (default 3)
+#   pat_*_isize   — total instruction size (default 7)
+#
+#   When a pattern resolves, it overrides the numeric field. When it fails,
+#   the numeric field is used instead. Set either.
+
+# Build tag: the loader checks this against live module size; mismatch = abort.
+expected_module_size = 0
+
+# Refdef / view projection
+refdef              = 0x0
+refdef_view_matrix  = 0x0
+refdef_fov          = 0x0
+refdef_width        = 0x0
+refdef_height       = 0x0
+
+# Local player
+local_client_index  = 0x0
+
+# Client info table (names + team)
+client_info_array      = 0x0
+client_info_stride     = 0x0
+client_info_name       = 0x0
+client_info_team       = 0x0
+client_info_valid      = 0x0
+client_info_name_size  = 32
+
+# Entity array
+entity_array           = 0x0
+entity_array_encrypted = true
+entity_stride          = 0x0
+entity_max_count       = 200
+
+# Entity fields
+entity_pos             = 0x0
+entity_team            = 0x0
+entity_health          = 0x0
+entity_max_health      = 0x0
+entity_valid           = 0x0
+entity_dead            = 0x0
+entity_client_num      = 0x0
+
+# Bones (optional; leave at defaults to disable skeleton)
+# entity_bone_base    = 0x0
+# bone_stride         = 0x40
+# bone_count          = 0
+# bone_pos_in_matrix  = 0x30
+# bone_head           = -1
+# bone_neck           = -1
+# bone_chest          = -1
+# bone_pelvis         = -1
+# bone_shoulder_l     = -1
+# bone_shoulder_r     = -1
+# bone_elbow_l        = -1
+# bone_elbow_r        = -1
+# bone_hand_l         = -1
+# bone_hand_r         = -1
+# bone_knee_l         = -1
+# bone_knee_r         = -1
+# bone_foot_l         = -1
+# bone_foot_r         = -1
