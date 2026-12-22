@@ -205,7 +205,7 @@ warzone-esp/
 ├── QUICKSTART.md           ← guia rápido em português para testar
 ├── OFFSETS.md              ← how to find every unknown value
 ├── offsets.ini.template    ← rename to offsets.ini, fill, deploy
-├── setup.bat               ← carrega driver + builda (rodar como admin)
+├── setup.bat               ← carrega driver + builda + roda dumper (admin)
 ├── cleanup.bat             ← remove o driver do sistema
 ├── README.md
 ├── driver/
@@ -222,6 +222,9 @@ warzone-esp/
     │   ├── reader.cpp      ← RPM/syscall path (dev, default)
     │   ├── reader_driver.cpp       ← custom IOCTL path
     │   └── reader_driverscloud.cpp ← DriversCloud physmem path (recommended)
+    ├── dumper/
+    │   ├── autodump.{h,cpp}  ← auto offset finder (scans live game memory)
+    │   └── dumper_main.cpp   ← standalone dumper exe
     ├── game/               ← structs + sampler + resolver + decrypt hook
     ├── render/             ← transparent overlay + drawing primitives
     ├── features/           ← esp, radar, crosshair

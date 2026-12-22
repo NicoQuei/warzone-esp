@@ -80,3 +80,22 @@ if(MSVC)
         LINK_FLAGS_RELEASE "/DEBUG:NONE /PDBALTPATH:none"
     )
 endif()
+
+# --- Auto offset dumper ---
+add_executable(warzone_dumper
+    src/dumper/dumper_main.cpp
+    src/dumper/autodump.cpp
+    src/driver/driverscloud.cpp
+    src/driver/lstar_stub.asm
+)
+target_include_directories(warzone_dumper PRIVATE src)
+target_link_libraries(warzone_dumper PRIVATE
+    advapi32
+    psapi
+    user32
+)
+if(MSVC)
+    set_target_properties(warzone_dumper PROPERTIES
+        LINK_FLAGS_RELEASE "/DEBUG:NONE /PDBALTPATH:none"
+    )
+endif()
