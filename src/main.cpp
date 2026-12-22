@@ -44,11 +44,20 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     // Load offsets.ini sitting next to the exe. Fields not in the INI stay
     // at their header defaults (UNKNOWN), and the resolver refuses to run
     // until they are known — which keeps the UI from painting garbage.
+    // With hardcoded offsets (build 0x6A6D4AEF), INI is optional fallback
     const auto ini_path = exe_dir() + L"\\offsets.ini";
-    cfg::load_offsets_ini(ini_path.c_str());
+    if (std::filesystem::exists(ini_path))
+        cfg::load_offsets_ini(ini_path.c_str());
 
     game::GameState gs;
     const bool attached = gs.start();
+    if (!attached) {
+        // Show error in a message box for non-technical users
+        auto err = gs.latest_error();
+        if (!err.empty()) {
+            MessageBoxW(nullptr, err.c_str(), L"WZ-ESP", MB_ICONWARNING);
+        }
+    }
 
     render::Overlay overlay;
     // Random per-session window-class name — no static string to signature.

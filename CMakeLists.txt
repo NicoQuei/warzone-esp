@@ -25,7 +25,7 @@ endif()
 #   RPM           — ReadProcessMemory / direct syscall (dev only)
 #   DRIVER        — custom mapped kernel driver IOCTL
 #   DRIVERSCLOUD  — DriversCloud_amd64.sys physmem + page-table walk
-set(READER_BACKEND "RPM" CACHE STRING "Memory reader backend")
+set(READER_BACKEND "DRIVERSCLOUD" CACHE STRING "Memory reader backend")
 
 if(READER_BACKEND STREQUAL "DRIVERSCLOUD")
     set(READER_SRC
@@ -49,6 +49,7 @@ add_executable(warzone_esp WIN32
     src/memory/process.cpp
     ${READER_SRC}
     src/game/game.cpp
+    src/game/decrypt.cpp
     src/render/overlay.cpp
     src/render/drawing.cpp
     src/features/esp.cpp
