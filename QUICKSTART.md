@@ -1,120 +1,186 @@
-# Guia Rápido — Warzone ESP
+# TUTORIAL COMPLETO — Warzone ESP
 
-## O que você precisa
-
-- **Windows 10 ou 11** (64-bit)
-- **Visual Studio 2022** — baixe grátis em https://visualstudio.microsoft.com/
-  - Na instalação, marque **"Desktop development with C++"**
-- **DriversCloud_amd64.sys** — arquivo do driver (peça para quem te enviou este projeto)
-- **Warzone instalado e atualizado**
+Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
 ---
 
-## Passo 1 — Preparar
+## ANTES DE TUDO — O que voce precisa ter
 
-1. Extraia esta pasta em algum lugar, tipo `C:\warzone-esp\`
-2. Coloque o arquivo `DriversCloud_amd64.sys` dentro da pasta (junto do `setup.bat`)
-
----
-
-## Passo 2 — Instalar Visual Studio
-
-Se já tem o Visual Studio 2022 com C++, pule este passo.
-
-1. Baixe o Visual Studio 2022 Community (grátis): https://visualstudio.microsoft.com/
-2. No instalador, marque **"Desktop development with C++"**
-3. Instale (demora uns 10-15 min)
+- Windows 10 ou 11 (64 bits)
+- Warzone instalado e atualizado (Steam)
+- Arquivo `DriversCloud_amd64.sys` (peca pra quem te mandou o projeto)
+- Internet (pra baixar o Visual Studio se nao tiver)
 
 ---
 
-## Passo 3 — Compilar
+## PASSO 1 — Baixar o projeto
 
-1. No menu Iniciar, procure por **"Developer Command Prompt for VS 2022"**
-2. Clique direito → **Executar como administrador**
-3. Digite:
-   ```
-   cd C:\warzone-esp
-   setup.bat
-   ```
-4. Espere compilar (1-2 minutos)
+1. Acesse: https://github.com/NicoQuei/warzone-esp
+2. Clique no botao verde **"Code"**
+3. Clique em **"Download ZIP"**
+4. Vai baixar um arquivo chamado `warzone-esp-master.zip`
+5. Clique com botao direito no ZIP → **"Extrair tudo"**
+6. Escolha extrair em `C:\warzone-esp\`
+   - Se nao conseguir em C:\, pode ser na area de trabalho
+   - O importante eh saber onde ta a pasta
 
-Se der erro sobre o driver, veja a seção **"Problemas"** no final.
-
----
-
-## Passo 4 — Encontrar offsets (automático)
-
-1. **Abra o Warzone** e entre numa partida (precisa estar in-game!)
-2. **Minimize o jogo** (Alt+Tab)
-3. No Developer Command Prompt, rode:
-   ```
-   build\Release\warzone_dumper.exe
-   ```
-4. Espere 1-2 minutos — ele vai escanear a memória do jogo
-5. Quando terminar, ele mostra o que encontrou e salva `offsets.ini`
-
-**Se o dumper encontrar tudo** → vá direto pro Passo 5!
-
-**Se faltar alguma coisa** → o dumper te avisa o que falta. Nesse caso,
-peça ajuda para quem te enviou o projeto (manda o print da tela do dumper).
+**Resultado:** voce tem uma pasta com varios arquivos dentro, incluindo `setup.bat`, `CMakeLists.txt`, pasta `src`, etc.
 
 ---
 
-## Passo 5 — Rodar o ESP
+## PASSO 2 — Colocar o driver na pasta
 
-1. Esteja dentro de uma partida no Warzone
-2. Rode:
-   ```
-   build\Release\warzone_esp.exe
-   ```
-3. O overlay aparece sobre o jogo com caixas nos jogadores
+1. Pegue o arquivo `DriversCloud_amd64.sys`
+2. Copie ele pra DENTRO da pasta `C:\warzone-esp\` (a mesma pasta do setup.bat)
+3. Confira que esta la: voce deve ver `setup.bat` e `DriversCloud_amd64.sys` na mesma pasta
+
+**Se voce nao tem esse arquivo:** peca pra quem te mandou o projeto. Sem ele nada funciona.
+
+---
+
+## PASSO 3 — Instalar Visual Studio 2022
+
+**Se voce ja tem o Visual Studio 2022 com C++ instalado, pule pro Passo 4.**
+
+1. Acesse: https://visualstudio.microsoft.com/pt-br/downloads/
+2. Baixe o **Visual Studio 2022 Community** (eh gratis, o botao eh "Download Gratuito")
+3. Abra o instalador que baixou
+4. Na tela que aparece, MARQUE a opcao:
+   **"Desenvolvimento para desktop com C++"**
+   (eh uma caixa grande com esse nome, tem um icone azul)
+5. Clique em **Instalar**
+6. Espere instalar (demora uns 10-20 minutos dependendo da internet)
+7. Quando terminar, pode fechar o instalador
+
+**Resultado:** voce agora tem as ferramentas pra compilar o projeto.
+
+---
+
+## PASSO 4 — Compilar o projeto
+
+Aqui eh onde a maioria erra. PRESTE ATENCAO:
+
+1. Clique no **Menu Iniciar** do Windows (canto inferior esquerdo)
+2. Digite: **Developer Command Prompt**
+3. Vai aparecer: **"Developer Command Prompt for VS 2022"**
+   - NAO eh o PowerShell normal!
+   - NAO eh o Prompt de Comando normal!
+   - Tem que ser o DEVELOPER Command Prompt
+4. Clique com o botao DIREITO nele → **"Executar como administrador"**
+5. Vai abrir uma janela preta de terminal
+6. Digite esses comandos (um por vez, apertando Enter depois de cada):
+
+```
+cd C:\warzone-esp
+```
+
+(se voce extraiu em outro lugar, troque o caminho)
+
+```
+setup.bat
+```
+
+7. Espere compilar. Vai aparecer varias linhas passando.
+   - Se tudo der certo, vai dizer algo como "Build succeeded"
+   - Demora 1-3 minutos
+
+**Se der erro "cmake nao encontrado":** voce nao abriu o Developer Command Prompt certo. Fecha e abre de novo, procurando "Developer Command Prompt for VS 2022" no menu Iniciar.
+
+**Se der erro sobre o driver / "falha ao iniciar servico":** veja o PASSO EXTRA la embaixo.
+
+**Resultado:** dentro da pasta vai ter `build\Release\warzone_esp.exe`
+
+---
+
+## PASSO 5 — Abrir o Warzone
+
+1. Abra o Warzone pelo Steam normalmente
+2. ENTRE NUMA PARTIDA (nao fique so no lobby — tem que estar em jogo)
+3. Vá nas configuracoes de video do Warzone:
+   - **Modo de tela:** coloque **"Janela sem Bordas"** (Fullscreen Borderless)
+   - Se estiver em "Tela Cheia Exclusiva" o overlay nao vai aparecer por cima
+4. Minimize o jogo com **Alt+Tab**
+
+---
+
+## PASSO 6 — Rodar o ESP
+
+1. No mesmo Developer Command Prompt (ou abra outro como admin):
+
+```
+cd C:\warzone-esp
+build\Release\warzone_esp.exe
+```
+
+2. Vai abrir uma janela de debug (preta) mostrando informacoes
+   - Se aparecer `[OK]` em varias linhas = ta funcionando
+   - Se aparecer `[FAIL]` = algum problema (veja la embaixo)
+3. Volte pro jogo (Alt+Tab de volta pro Warzone)
+4. Voce deve ver caixas vermelhas em volta dos jogadores inimigos
 
 **Teclas:**
-- **F7** = liga/desliga o ESP
-- **F8** = fechar o ESP
+- **F7** = liga/desliga o ESP (se quiser esconder temporariamente)
+- **F8** = fechar o ESP completamente
 
 ---
 
-## Passo 6 — Quando terminar
+## PASSO 7 — Quando terminar de jogar
 
-Rode `cleanup.bat` como administrador para remover o driver.
+1. Feche o ESP (F8 ou feche a janela)
+2. No Developer Command Prompt como admin, rode:
+
+```
+cd C:\warzone-esp
+cleanup.bat
+```
+
+Isso remove o driver. Importante fazer isso depois de jogar.
 
 ---
 
-## Problemas
+## PASSO EXTRA — Desligar Integridade de Memoria
 
-### "Falha ao iniciar o driver"
+Se o driver nao carregou (erro no setup.bat), voce precisa desligar uma protecao do Windows:
 
-O Windows pode bloquear drivers vulneráveis. Solução:
+1. Aperte **Win + I** (abre Configuracoes)
+2. Clique em **Privacidade e Seguranca** (no menu da esquerda)
+3. Clique em **Seguranca do Windows**
+4. Clique em **Seguranca do dispositivo**
+5. Clique em **Detalhes do Isolamento de nucleo**
+6. DESLIGUE a opcao **"Integridade de memoria"**
+7. **REINICIE o computador**
+8. Depois de reiniciar, tente o Passo 4 de novo
 
-1. Abra **Configurações** (Win + I)
-2. Vá em **Privacidade & Segurança → Segurança do Windows**
-3. Clique em **Segurança do dispositivo**
-4. Clique em **Isolamento de núcleo**
-5. **Desligue** "Integridade de memória"
-6. **Reinicie o PC**
-7. Tente novamente
+---
 
-### "cmake não encontrado"
+## PROBLEMAS COMUNS
 
-Você não está no Developer Command Prompt. Procure ele no menu Iniciar:
-"Developer Command Prompt for VS 2022" (não é o PowerShell normal!)
+### "Nao acontece nada / nao vejo caixas nos jogadores"
+- Voce esta DENTRO de uma partida? (nao no lobby)
+- O jogo esta em **Janela sem Bordas**? (nao Tela Cheia Exclusiva)
+- Olhe a janela preta de debug — se tiver `[FAIL]` em alguma linha, tire um print e mande pro cara que te deu o projeto
 
-### "cod.exe não encontrado"
+### "cod.exe nao encontrado"
+- O Warzone precisa estar aberto quando voce rodar o ESP
+- Abra o jogo primeiro, entre na partida, depois rode o ESP
 
-O Warzone precisa estar aberto. Abra o jogo, entre numa partida,
-depois minimize e rode o dumper.
+### "O jogo fechou / crashou"
+- Feche tudo
+- Rode `cleanup.bat` como admin
+- Reinicie o computador
+- Tente de novo
 
-### "ESP abre mas não mostra jogadores"
+### "O ESP abre mas os dados tao errados / posicao errada"
+- Os offsets podem ter mudado com uma atualizacao
+- Tire um print da janela de debug e mande pro cara que te deu o projeto
+- O arquivo `wz_debug.log` que fica na pasta do .exe tem todas as infos
 
-- Precisa estar **dentro de uma partida** (não no lobby)
-- O jogo precisa estar em **Fullscreen Borderless**
-  (não Fullscreen Exclusive / Tela Cheia Exclusiva)
-- Se o dumper não conseguiu extrair o decrypt, os jogadores não aparecem
-  (mande o print da tela do dumper para quem te enviou o projeto)
+---
 
-### "Jogo fecha / crash"
+## IMPORTANTE
 
-- Algum offset pode estar errado
-- O anti-cheat pode ter detectado o driver
-- Rode `cleanup.bat` e reinicie o jogo
+- Sempre rode como **Administrador**
+- Sempre esteja **dentro de uma partida** (nao no lobby)
+- O jogo tem que estar em **Janela sem Bordas**
+- Depois de jogar, SEMPRE rode **cleanup.bat**
+- Se der qualquer erro, mande o arquivo **wz_debug.log** e um print da tela de debug
