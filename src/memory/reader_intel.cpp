@@ -24,12 +24,19 @@ bool Reader::attach_dev_handle(DWORD pid) noexcept {
     if (!g_nal) {
         g_nal = std::make_unique<drv::IntelNalPrimitive>();
         if (!g_nal->init()) {
+            auto e = g_nal->last_error();
+            if (e) {
+                wprintf(L"[NAL]  init erro: %s\n", e);
+            }
             g_nal.reset();
             return false;
         }
     }
     auto cr3 = g_nal->get_process_cr3(pid);
-    if (!cr3) return false;
+    if (!cr3) {
+        wprintf(L"[NAL]  get_process_cr3 falhou para PID %u\n", pid);
+        return false;
+    }
 
     g_target_pid = pid;
     proc_ = reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(pid));
