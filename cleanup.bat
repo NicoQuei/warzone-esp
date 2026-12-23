@@ -1,5 +1,5 @@
 @echo off
-:: Remove o driver DriversCloud do sistema.
+:: Remove o driver Intel NAL do sistema.
 :: Rodar como ADMINISTRADOR.
 
 net session >nul 2>&1
@@ -9,7 +9,7 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-sc stop DriversCloudSvc >nul 2>&1
-sc delete DriversCloudSvc >nul 2>&1
+sc stop IntelNalSvc >nul 2>&1
+sc delete IntelNalSvc >nul 2>&1
 echo Driver removido.
 pause

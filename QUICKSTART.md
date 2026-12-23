@@ -27,27 +27,41 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
 ---
 
-## PASSO 2 — Baixar e instalar o driver (DriversCloud)
+## PASSO 2 — Conseguir o driver (iqvw64e.sys)
 
-O ESP precisa de um driver especial pra funcionar. Ele vem de um programa chamado DriversCloud (programa legitimo de detectar hardware do PC).
+O ESP precisa de um driver especial pra ler a memoria do jogo. Usamos o **iqvw64e.sys** — um driver de diagnostico de rede da Intel que tem uma vulnerabilidade conhecida (CVE-2015-2291).
 
-1. Acesse: https://www.driverscloud.com/en/start
-2. Clique em **"Install"** (ou "Download")
-3. Vai baixar um instalador (tipo `DriversCloud_setup.exe`)
-4. Abra o instalador e instale normalmente (Next, Next, Install)
-5. Quando terminar de instalar, o arquivo que a gente precisa ja esta no seu PC
-6. Agora voce precisa achar o arquivo `DriversCloud_amd64.sys`:
-   - Abra o **Explorador de Arquivos**
-   - Va ate `C:\Windows\System32\drivers\`
-   - Procure o arquivo **DriversCloud_amd64.sys**
-   - Se nao achar la, procure na pasta onde o programa foi instalado
-     (geralmente `C:\Program Files\DriversCloud\` ou similar)
-7. **Copie** o arquivo `DriversCloud_amd64.sys` pra dentro da pasta do projeto
+**SHA256 do arquivo correto:**
+```
+4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
+```
+
+### Como conseguir o arquivo:
+
+1. Procure no Google: `iqvw64e.sys download` ou `Intel Network Adapter Diagnostic Driver iqvw64e`
+2. Repositorios conhecidos que tem o arquivo:
+   - Projetos no GitHub que usam esse driver (como kdmapper) frequentemente incluem o .sys
+   - Sites de colecao de drivers vulneraveis
+3. Baixe o arquivo `iqvw64e.sys`
+
+### Como verificar se eh o arquivo certo:
+
+1. Abra o **PowerShell** (pesquise "PowerShell" no menu Iniciar)
+2. Digite:
+```
+Get-FileHash "CAMINHO\DO\ARQUIVO\iqvw64e.sys" -Algorithm SHA256
+```
+3. O hash tem que ser exatamente:
+```
+4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
+```
+
+### Colocar o arquivo no lugar certo:
+
+1. **Copie** o arquivo `iqvw64e.sys` pra dentro da pasta do projeto
    (a mesma pasta onde esta o `setup.bat`, tipo `C:\warzone-esp\`)
 
-**Como conferir:** abra a pasta `C:\warzone-esp\` e voce deve ver `setup.bat` E `DriversCloud_amd64.sys` juntos na mesma pasta.
-
-**Se nao achar o arquivo:** no Windows, aperte Win+S e digite `DriversCloud_amd64.sys` na busca. Ele mostra onde esta.
+**Como conferir:** abra a pasta `C:\warzone-esp\` e voce deve ver `setup.bat` E `iqvw64e.sys` juntos na mesma pasta.
 
 ---
 
@@ -187,6 +201,10 @@ Se o driver nao carregou (erro no setup.bat), voce precisa desligar uma protecao
 - Os offsets podem ter mudado com uma atualizacao
 - Tire um print da janela de debug e mande pro cara que te deu o projeto
 - O arquivo `wz_debug.log` que fica na pasta do .exe tem todas as infos
+
+### "Cannot open \\.\Nal"
+- O driver nao esta carregado. Rode `setup.bat` como administrador.
+- Se ja rodou e deu erro, veja o PASSO EXTRA (Memory Integrity).
 
 ---
 

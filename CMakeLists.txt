@@ -21,13 +21,19 @@ if(MSVC)
     )
 endif()
 
-# Reader backend: choose ONE of three via -DREADER_BACKEND=...
+# Reader backend: choose ONE of four via -DREADER_BACKEND=...
 #   RPM           — ReadProcessMemory / direct syscall (dev only)
 #   DRIVER        — custom mapped kernel driver IOCTL
-#   DRIVERSCLOUD  — DriversCloud_amd64.sys physmem + page-table walk
-set(READER_BACKEND "DRIVERSCLOUD" CACHE STRING "Memory reader backend")
+#   INTEL_NAL     — Intel iqvw64e.sys MemCopy + page-table walk (recommended)
+#   DRIVERSCLOUD  — DriversCloud_amd64.sys physmem + page-table walk (legacy)
+set(READER_BACKEND "INTEL_NAL" CACHE STRING "Memory reader backend")
 
-if(READER_BACKEND STREQUAL "DRIVERSCLOUD")
+if(READER_BACKEND STREQUAL "INTEL_NAL")
+    set(READER_SRC
+        src/memory/reader_intel.cpp
+        src/driver/intel_nal.cpp
+    )
+elseif(READER_BACKEND STREQUAL "DRIVERSCLOUD")
     set(READER_SRC
         src/memory/reader_driverscloud.cpp
         src/driver/driverscloud.cpp
@@ -86,8 +92,7 @@ endif()
 add_executable(warzone_dumper
     src/dumper/dumper_main.cpp
     src/dumper/autodump.cpp
-    src/driver/driverscloud.cpp
-    src/driver/lstar_stub.asm
+    src/driver/intel_nal.cpp
 )
 target_include_directories(warzone_dumper PRIVATE src)
 target_link_libraries(warzone_dumper PRIVATE

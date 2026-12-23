@@ -18,21 +18,25 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-:: --- Carregar DriversCloud ---
-echo [1/4] Carregando driver DriversCloud_amd64.sys ...
+:: --- Carregar Intel NAL driver ---
+echo [1/4] Carregando driver iqvw64e.sys ...
 
-if not exist "%~dp0DriversCloud_amd64.sys" (
-    echo [ERRO] Coloque o arquivo DriversCloud_amd64.sys nesta pasta:
+if not exist "%~dp0iqvw64e.sys" (
+    echo [ERRO] Coloque o arquivo iqvw64e.sys nesta pasta:
     echo        %~dp0
+    echo.
+    echo Onde conseguir: procure "iqvw64e.sys" no Google ou em repositorios
+    echo conhecidos. SHA256 esperado:
+    echo   4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
     pause
     exit /b 1
 )
 
-sc stop DriversCloudSvc >nul 2>&1
-sc delete DriversCloudSvc >nul 2>&1
+sc stop IntelNalSvc >nul 2>&1
+sc delete IntelNalSvc >nul 2>&1
 timeout /t 1 >nul
 
-sc create DriversCloudSvc type= kernel binPath= "%~dp0DriversCloud_amd64.sys"
+sc create IntelNalSvc type= kernel binPath= "%~dp0iqvw64e.sys"
 if %errorlevel% neq 0 (
     echo [ERRO] Falha ao criar servico.
     echo Tente desativar Memory Integrity:
@@ -43,12 +47,12 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-sc start DriversCloudSvc
+sc start IntelNalSvc
 if %errorlevel% neq 0 (
     echo [ERRO] Falha ao iniciar o driver.
     echo O driver pode estar na blocklist da Microsoft.
     echo Tente desativar Memory Integrity (veja acima).
-    sc delete DriversCloudSvc >nul 2>&1
+    sc delete IntelNalSvc >nul 2>&1
     pause
     exit /b 1
 )
@@ -74,7 +78,7 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-cmake -S "%~dp0" -B "%~dp0build" -A x64 -DREADER_BACKEND=DRIVERSCLOUD
+cmake -S "%~dp0" -B "%~dp0build" -A x64 -DREADER_BACKEND=INTEL_NAL
 if %errorlevel% neq 0 (
     echo [ERRO] cmake configure falhou.
     pause

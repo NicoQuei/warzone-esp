@@ -21,14 +21,18 @@ Windows 10 ou 11, MSVC 2022, Windows 10 SDK ≥ 10.0.20348.
 
 **Pra quem só quer testar:** siga o `QUICKSTART.md`.
 
-Three reader backends are available; choose one at configure time:
+Four reader backends are available; choose one at configure time:
 
 ```powershell
 # Dev / testing (ReadProcessMemory + direct syscall — no driver needed)
 cmake -S . -B build -A x64
 cmake --build build --config Release
 
-# DriversCloud_amd64.sys bypass (physmem + page-table walk, recommended)
+# Intel iqvw64e.sys bypass (MemCopy + page-table walk, recommended)
+cmake -S . -B build -A x64 -DREADER_BACKEND=INTEL_NAL
+cmake --build build --config Release
+
+# DriversCloud_amd64.sys bypass (physmem + page-table walk, legacy)
 cmake -S . -B build -A x64 -DREADER_BACKEND=DRIVERSCLOUD
 cmake --build build --config Release
 
@@ -110,25 +114,27 @@ assembled by MASM via the `ASM_MASM` language in `CMakeLists.txt`.
   entity-array pointer every frame (reduces reads of the encrypted
   globals from 60 Hz to 0.5 Hz).
 
-- **DriversCloud bypass** (DRIVERSCLOUD backend): reads game memory
-  purely through physical-memory access + page-table walk. No handle
-  to `cod.exe` is ever opened — `OpenProcess`, `NtReadVirtualMemory`,
+- **Intel NAL bypass** (INTEL_NAL backend, recommended): reads game
+  memory via kernel MemCopy IOCTL + page-table walk. No handle to
+  `cod.exe` is ever opened — `OpenProcess`, `NtReadVirtualMemory`,
   and their associated callbacks are never triggered.
-- **LSTAR hijack** (DRIVER backend mapper): write, alloc, and call
-  into kernel via MSR-based syscall-handler redirect + ROP. Single-
-  core affinity pinning, interrupt-safe chain, automatic LSTAR
-  restore.
+- **DriversCloud bypass** (DRIVERSCLOUD backend, legacy): same approach
+  via physical-memory read + LSTAR hijack for kernel calls.
+- **NtAddAtom hook** (DRIVER backend mapper): write, alloc, and call
+  into kernel by temporarily patching NtAddAtom's first bytes with
+  a jmp to the target function. Used by the mapper for loading a
+  custom driver.
 
 What these measures are and aren't:
 
 They defeat the trivial detection path: string sweeps, IAT scans,
 simple inline hooks on ntdll, static window-class signatures, PE
-header matches, and handle-creation callbacks. The DRIVERSCLOUD
-backend eliminates the entire usermode handle surface. What it does
-**not** hide: the DriversCloud device object (signature: device name),
-periodic MmMapIoSpace calls from that driver, and our overlay window
-in the window manager. Those require additional countermeasures that
-depend on the anti-cheat's specific checks at the time of deployment.
+header matches, and handle-creation callbacks. The INTEL_NAL backend
+eliminates the entire usermode handle surface. What it does **not**
+hide: the Intel NAL device object (`\\.\Nal`), MemCopy/MapIoSpace
+calls from that driver, and our overlay window in the window manager.
+Those require additional countermeasures that depend on the
+anti-cheat's specific checks at the time of deployment.
 
 ## Pattern-based offsets
 
@@ -154,32 +160,35 @@ most minor-version bumps.
 
 ## Driver component
 
-### DriversCloud_amd64.sys (recommended bypass)
+### Intel iqvw64e.sys (recommended bypass)
 
-`src/driver/driverscloud.{h,cpp}` is the **concrete** BYOVD primitive
-wrapping the CYBELSOFT DriversCloud_amd64.sys WHQL-signed driver.
-It exposes physical memory read (MmMapIoSpace, up to 2 MB) and
-MSR read/write — enough to build a full kernel R/W primitive:
+`src/driver/intel_nal.{h,cpp}` is the **concrete** BYOVD primitive
+wrapping the Intel Network Adapter Diagnostic Driver (CVE-2015-2291).
+Single IOCTL `0x80862007` dispatches on a `case_number` field:
 
-- **kread**: physical read + 4-level page-table walk (handles
-  2 MB / 1 GB large pages). System CR3 found via self-referencing
-  PML4 scan over the first 256 MB of physical memory.
-- **kwrite / kalloc / kcall**: IA32\_LSTAR hijack. Writes the
-  LSTAR MSR to a ROP gadget chain in ntoskrnl, switches RSP to
-  a ROP buffer, triggers `syscall`, the chain calls
-  memmove / ExAllocatePoolWithTag / target func in ring 0, then
-  returns via iretq. `src/driver/lstar_stub.asm` is the
-  assembly shim.
+- **kread / kwrite**: MemCopy (case 0x33) directly between kernel
+  VA and usermode buffer. No page-table walk needed for kernel
+  addresses — the driver runs in the caller's thread context.
+- **phys_read**: MapIoSpace (case 0x19) → MemCopy → UnmapIoSpace
+  (case 0x1A). Used for page-table walks.
+- **kalloc / kcall**: NtAddAtom hook method. Patches NtAddAtom's
+  first bytes with `mov rax, target; jmp rax`, calls from usermode,
+  restores original bytes. Used by the mapper.
 
-`src/memory/reader_driverscloud.cpp` feeds the ESP directly from
-physical reads without ever opening a handle to `cod.exe`. Build
-with `-DREADER_BACKEND=DRIVERSCLOUD`.
+`src/memory/reader_intel.cpp` feeds the ESP via page-table walk +
+physical read without ever opening a handle to `cod.exe`. Build
+with `-DREADER_BACKEND=INTEL_NAL`.
 
-**Loading the driver**: DriversCloud\_amd64.sys is WHQL-signed, so
-it loads via `sc create` / `sc start` on any Windows 10/11 machine.
-No test signing or manual mapping needed for the vulnerable driver
-itself. It is the helper that maps our *own* unsigned driver if
-you use the DRIVER backend.
+**Loading the driver**: iqvw64e.sys is signed by Intel Corporation
+via VeriSign, so it loads via `sc create` / `sc start` on any
+Windows 10/11 machine with Memory Integrity disabled. No test
+signing needed.
+
+### DriversCloud_amd64.sys (legacy bypass)
+
+`src/driver/driverscloud.{h,cpp}` is the legacy BYOVD primitive
+using the CYBELSOFT DriversCloud driver. Build with
+`-DREADER_BACKEND=DRIVERSCLOUD`. Requires `lstar_stub.asm`.
 
 ### Custom kernel driver (alternative)
 
@@ -221,7 +230,8 @@ warzone-esp/
     ├── memory/             ← process + module lookup, validated reader
     │   ├── reader.cpp      ← RPM/syscall path (dev, default)
     │   ├── reader_driver.cpp       ← custom IOCTL path
-    │   └── reader_driverscloud.cpp ← DriversCloud physmem path (recommended)
+    │   ├── reader_intel.cpp          ← Intel NAL MemCopy path (recommended)
+    │   └── reader_driverscloud.cpp ← DriversCloud physmem path (legacy)
     ├── dumper/
     │   ├── autodump.{h,cpp}  ← auto offset finder (scans live game memory)
     │   └── dumper_main.cpp   ← standalone dumper exe
@@ -231,8 +241,9 @@ warzone-esp/
     ├── driver/
     │   ├── ioctl.h         ← IOCTL contract (shared with driver_main.c)
     │   ├── primitive.h     ← abstract kernel primitive
-    │   ├── driverscloud.{h,cpp}  ← DriversCloud_amd64.sys concrete primitive
-    │   ├── lstar_stub.asm  ← LSTAR hijack syscall shim (MASM x64)
+    │   ├── intel_nal.{h,cpp}     ← Intel iqvw64e.sys concrete primitive (recommended)
+    │   ├── driverscloud.{h,cpp}  ← DriversCloud_amd64.sys concrete primitive (legacy)
+    │   ├── lstar_stub.asm  ← LSTAR hijack syscall shim (legacy, MASM x64)
     │   └── mapper.{h,cpp}  ← PE-aware manual mapper over Primitive
     └── stealth/
         ├── xorstr.h        ← compile-time XOR string literals

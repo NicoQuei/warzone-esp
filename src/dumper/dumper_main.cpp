@@ -60,7 +60,7 @@ int main() {
         if (!result.warnings.empty())
             printf("%s\n", result.warnings.c_str());
         printf("\nPossveis causas:\n");
-        printf("  - O driver DriversCloud nao esta carregado (rode setup.bat primeiro)\n");
+        printf("  - O driver Intel NAL nao esta carregado (rode setup.bat primeiro)\n");
         printf("  - Voce nao esta dentro de uma partida (precisa estar in-game)\n");
         printf("  - O anti-cheat bloqueou o driver\n");
         printf("\nPressione Enter para sair...");
