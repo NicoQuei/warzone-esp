@@ -487,40 +487,51 @@ IntelNalPrimitive::get_process_peb(DWORD pid) {
         if (!kread(eproc + off_pid_, &epid, 8)) break;
 
         if (static_cast<DWORD>(epid) == pid) {
+            wprintf(L"[NAL]  Found target EPROCESS at 0x%llX\n", (unsigned long long)eproc);
+
             // Scan EPROCESS for PEB: page-aligned user-mode pointer
-            // Validate by reading PEB.ImageBaseAddress and checking MZ header
-            std::uint8_t buf[0x700]{};
-            if (!kread(eproc + 0x300, buf, sizeof(buf))) break;
+            // Scan wide range 0x200..0xC00
+            constexpr std::uint32_t kScanStart = 0x200;
+            constexpr std::uint32_t kScanSize  = 0xA00;
+            std::uint8_t buf[kScanSize]{};
+            if (!kread(eproc + kScanStart, buf, sizeof(buf))) {
+                wprintf(L"[NAL]  EPROCESS read failed\n");
+                break;
+            }
 
             auto cr3 = get_process_cr3(pid);
             if (!cr3) break;
 
-            for (std::uint32_t off = 0; off < 0x700; off += 8) {
+            // First pass: dump all user-mode page-aligned pointers for debug
+            int candidates = 0;
+            for (std::uint32_t off = 0; off < kScanSize; off += 8) {
                 std::uint64_t val = 0;
                 std::memcpy(&val, buf + off, 8);
-                // Must be user-mode, page-aligned, not too high
-                if (val < 0x10000 || val >= 0x7FFE00000000ULL || (val & 0xFFF) != 0)
-                    continue;
+                if (val >= 0x10000 && val < 0x00007FFFFFFFFFFFULL && (val & 0xFFF) == 0) {
+                    wprintf(L"[NAL]  UM ptr at +0x%X = 0x%llX",
+                            kScanStart + off, (unsigned long long)val);
 
-                // Validate: read PEB.ImageBaseAddress (offset 0x10)
-                std::uint64_t img_base = 0;
-                if (!read_process_memory(pid, val + 0x10, &img_base, 8))
-                    continue;
-                if (img_base < 0x10000 || img_base >= 0x7FFFFFFFFFFFULL)
-                    continue;
-
-                // Check MZ header at ImageBaseAddress
-                std::uint16_t mz = 0;
-                if (!read_process_memory(pid, img_base, &mz, 2))
-                    continue;
-                if (mz != 0x5A4D) // 'MZ'
-                    continue;
-
-                wprintf(L"[NAL]  PEB verified at EPROCESS+0x%X = 0x%llX (ImageBase=0x%llX)\n",
-                        0x300 + off, (unsigned long long)val, (unsigned long long)img_base);
-                return val;
+                    // Try reading PEB.ImageBaseAddress
+                    std::uint64_t img_base = 0;
+                    bool read_ok = read_process_memory(pid, val + 0x10, &img_base, 8);
+                    if (read_ok && img_base >= 0x10000 && img_base < 0x7FFFFFFFFFFFULL) {
+                        std::uint16_t mz = 0;
+                        bool mz_ok = read_process_memory(pid, img_base, &mz, 2);
+                        if (mz_ok && mz == 0x5A4D) {
+                            wprintf(L" -> ImageBase=0x%llX MZ OK!\n", (unsigned long long)img_base);
+                            return val;
+                        }
+                        wprintf(L" -> ImageBase=0x%llX mz=%04X\n",
+                                (unsigned long long)img_base, (unsigned)mz);
+                    } else {
+                        wprintf(L" -> read_img %s base=0x%llX\n",
+                                read_ok ? L"range_fail" : L"FAIL",
+                                (unsigned long long)img_base);
+                    }
+                    ++candidates;
+                }
             }
-            wprintf(L"[NAL]  PEB not found in EPROCESS scan\n");
+            wprintf(L"[NAL]  PEB not found (%d candidates tested)\n", candidates);
             break;
         }
 
