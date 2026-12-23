@@ -45,18 +45,30 @@ std::uint64_t decrypt_client_info(ReadFn fn, void* ctx, std::uint64_t base, std:
 
     rax = rd<uint64_t>(fn, ctx, mb + 0xEB588E0);
     if (!rax) return 0;
+    wprintf(L"[CI] step1 enc=%llX\n", (unsigned long long)rax);
 
     rcx = peb;
     rdx = rdi + 0x4B7BA3E5;
     rcx ^= rdx;
     rax -= rcx;
+    wprintf(L"[CI] step2 after sub peb_xor: rax=%llX\n", (unsigned long long)rax);
+
     rcx = 0x6A92536971617EA5ULL;
     rax *= rcx;
+    wprintf(L"[CI] step3 after mul: rax=%llX\n", (unsigned long long)rax);
+
     rcx = 0;
     rcx = _rotl64(rcx, 0x10);
-    rcx ^= rd<uint64_t>(fn, ctx, mb + 0xD6C5F2C);
+    uint64_t key_addr_enc = rd<uint64_t>(fn, ctx, mb + 0xD6C5F2C);
+    wprintf(L"[CI] step4 key_ptr at mb+0xD6C5F2C = %llX\n", (unsigned long long)key_addr_enc);
+    rcx ^= key_addr_enc;
     rcx = ~rcx;
-    rax *= rd<uint64_t>(fn, ctx, rcx + 0x11);
+    wprintf(L"[CI] step5 deref addr = %llX\n", (unsigned long long)(rcx + 0x11));
+    uint64_t key_val = rd<uint64_t>(fn, ctx, rcx + 0x11);
+    wprintf(L"[CI] step6 key_val = %llX\n", (unsigned long long)key_val);
+    rax *= key_val;
+    wprintf(L"[CI] step7 after key mul: rax=%llX\n", (unsigned long long)rax);
+
     rcx = rax;
     rcx >>= 0x17;
     rdx = rax;
@@ -75,7 +87,9 @@ std::uint64_t decrypt_client_info(ReadFn fn, void* ctx, std::uint64_t base, std:
     rcx ^= rbx;
     rbx >>= 0x1C;
     rbx ^= rcx;
+    wprintf(L"[CI] step8 final_ptr rbx=%llX\n", (unsigned long long)rbx);
     rax = rd<uint64_t>(fn, ctx, rbx);
+    wprintf(L"[CI] step9 result=%llX heap=%d\n", (unsigned long long)rax, is_heap(rax) ? 1 : 0);
     return rax;
 }
 
