@@ -148,8 +148,6 @@ private:
     std::uintptr_t resolve_export(const char* fn_name);
 
     // --- NtAddAtom hook ---
-    template <typename T>
-    T call_kernel_fn(std::uintptr_t func, auto... args);
     bool hook_atom(std::uintptr_t target);
     bool unhook_atom();
 };
