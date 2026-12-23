@@ -61,14 +61,25 @@ bool GameState::start() {
     }
     dbg::log("[OK]   Driver attached\n");
 
+    // Try toolhelp first, fall back to PEB-based via driver reads
     auto mod = mem::find_module(reader_.raw_handle(), s.module_name);
-    if (!mod) {
-        dbg::log("[FAIL] Modulo '%ls' nao encontrado\n", s.module_name);
-        error_ = L"Modulo do jogo nao encontrado.";
-        return false;
+    if (mod) {
+        module_base_ = mod->base;
+        module_size_ = mod->size;
+    } else {
+        dbg::log("[WARN] find_module falhou, tentando via PEB...\n");
+        auto read_cb = [](std::uintptr_t addr, void* out, std::size_t n, void* ctx) -> bool {
+            return static_cast<mem::Reader*>(ctx)->read_bytes(addr, out, n);
+        };
+        auto mm = mem::find_main_module(pid_, read_cb, &reader_);
+        if (!mm) {
+            dbg::log("[FAIL] Modulo '%ls' nao encontrado\n", s.module_name);
+            error_ = L"Modulo do jogo nao encontrado.";
+            return false;
+        }
+        module_base_ = mm->base;
+        module_size_ = mm->size;
     }
-    module_base_ = mod->base;
-    module_size_ = mod->size;
     dbg::log("[OK]   Module base = 0x%llX  size = 0x%llX\n",
              (unsigned long long)module_base_, (unsigned long long)module_size_);
 

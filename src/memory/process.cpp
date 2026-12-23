@@ -95,4 +95,71 @@ std::optional<ModuleInfo> find_module(HANDLE process, std::wstring_view module_n
     return std::nullopt;
 }
 
+std::optional<MainModuleInfo> find_main_module(DWORD pid, ReadFn read_fn, void* ctx) noexcept {
+    // Open minimal handle — PROCESS_QUERY_LIMITED_INFORMATION is very low access
+    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProc) return std::nullopt;
+
+    // Get PEB address via NtQueryInformationProcess(ProcessBasicInformation)
+    using NQQSI = NTSTATUS(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    auto ntdll = GetModuleHandleW(L"ntdll.dll");
+    auto fn = reinterpret_cast<NQQSI>(GetProcAddress(ntdll, "NtQueryInformationProcess"));
+    if (!fn) { CloseHandle(hProc); return std::nullopt; }
+
+    struct PBI {
+        PVOID Reserved1;
+        PVOID PebBaseAddress;
+        PVOID Reserved2[2];
+        ULONG_PTR UniqueProcessId;
+        PVOID Reserved3;
+    } pbi{};
+
+    ULONG ret_len = 0;
+    auto st = fn(hProc, 0 /*ProcessBasicInformation*/, &pbi, sizeof(pbi), &ret_len);
+    CloseHandle(hProc);
+    if (st < 0 || !pbi.PebBaseAddress) return std::nullopt;
+
+    auto peb_addr = reinterpret_cast<std::uintptr_t>(pbi.PebBaseAddress);
+    wprintf(L"[MOD]  PEB = 0x%llX\n", (unsigned long long)peb_addr);
+
+    // Read PEB.ImageBaseAddress (offset 0x10 on x64)
+    std::uintptr_t image_base = 0;
+    if (!read_fn(peb_addr + 0x10, &image_base, 8, ctx) || !image_base) {
+        wprintf(L"[MOD]  PEB.ImageBaseAddress read falhou\n");
+        return std::nullopt;
+    }
+    wprintf(L"[MOD]  ImageBase = 0x%llX\n", (unsigned long long)image_base);
+
+    // Read PE header to get SizeOfImage
+    std::uint8_t dos[0x40]{};
+    if (!read_fn(image_base, dos, sizeof(dos), ctx)) {
+        wprintf(L"[MOD]  DOS header read falhou\n");
+        return std::nullopt;
+    }
+    if (dos[0] != 'M' || dos[1] != 'Z') {
+        wprintf(L"[MOD]  MZ signature invalida\n");
+        return std::nullopt;
+    }
+
+    std::uint32_t pe_off = 0;
+    std::memcpy(&pe_off, dos + 0x3C, 4);
+
+    std::uint8_t pe_hdr[0x18 + 0x70]{}; // COFF + first part of optional
+    if (!read_fn(image_base + pe_off, pe_hdr, sizeof(pe_hdr), ctx)) {
+        wprintf(L"[MOD]  PE header read falhou\n");
+        return std::nullopt;
+    }
+    if (pe_hdr[0] != 'P' || pe_hdr[1] != 'E') {
+        wprintf(L"[MOD]  PE signature invalida\n");
+        return std::nullopt;
+    }
+
+    // SizeOfImage is at optional header offset 0x38 (for PE32+)
+    std::uint32_t size_of_image = 0;
+    std::memcpy(&size_of_image, pe_hdr + 0x18 + 0x38, 4);
+
+    wprintf(L"[MOD]  SizeOfImage = 0x%X\n", size_of_image);
+    return MainModuleInfo{ image_base, size_of_image };
+}
+
 } // namespace mem
