@@ -88,10 +88,8 @@ std::uint64_t decrypt_client_info(ReadFn fn, void* ctx, std::uint64_t base, std:
     rcx ^= rbx;
     rbx >>= 0x1C;
     rbx ^= rcx;
-    wprintf(L"[CI] step8 final_ptr rbx=%llX\n", (unsigned long long)rbx);
-    rax = rd<uint64_t>(fn, ctx, rbx);
-    wprintf(L"[CI] step9 result=%llX heap=%d\n", (unsigned long long)rax, is_heap(rax) ? 1 : 0);
-    return rax;
+    wprintf(L"[CI] final rbx=%llX (this IS client_info)\n", (unsigned long long)rbx);
+    return rbx;
 }
 
 // ---- Client base decrypt (Bnet — 16-way switch on (peb >> 0x1E) & 0xF) ----
