@@ -33,6 +33,7 @@
 
 #include "driver/primitive.h"
 
+#include "primitive.h"
 #include <cstdint>
 #include <cstddef>
 #include <optional>
