@@ -455,9 +455,22 @@ IntelNalPrimitive::get_process_cr3(DWORD pid) {
         if (!kread(eproc + off_pid_, &epid, 8)) break;
 
         if (static_cast<DWORD>(epid) == pid) {
+            // Try UserDirectoryTableBase first (offset 0x280) — needed
+            // when KVAS (Meltdown mitigation) is active, which makes
+            // DirectoryTableBase (0x28) the kernel-only CR3.
+            std::uint64_t udcr3 = 0;
+            if (kread(eproc + 0x280, &udcr3, 8) && udcr3 && (udcr3 & ~0xFULL) != 0) {
+                udcr3 &= ~0xFULL;
+                wprintf(L"[NAL]  UserDirTableBase = 0x%llX\n", (unsigned long long)udcr3);
+                cached_pid_ = pid;
+                cached_cr3_ = udcr3;
+                return udcr3;
+            }
+            // Fallback to DirectoryTableBase (0x28)
             std::uint64_t dtb = 0;
             if (!kread(eproc + kDirTableOff, &dtb, 8) || !dtb) break;
             dtb &= ~0xFULL;
+            wprintf(L"[NAL]  DirTableBase = 0x%llX\n", (unsigned long long)dtb);
             cached_pid_ = pid;
             cached_cr3_ = dtb;
             return dtb;
