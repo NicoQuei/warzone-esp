@@ -1,4 +1,4 @@
-# TUTORIAL COMPLETO — Warzone ESP
+# TUTORIAL COMPLETO — Warzone ESP (Steam)
 
 Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
@@ -7,7 +7,7 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 ## ANTES DE TUDO — O que voce precisa ter
 
 - Windows 10 ou 11 (64 bits)
-- Warzone instalado e atualizado (pela **Battle.net**)
+- Warzone instalado e atualizado (pela **Steam**)
 - Internet (pra baixar o que precisa)
 
 ---
@@ -15,9 +15,10 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 ## PASSO 1 — Baixar o projeto
 
 1. Acesse: https://github.com/NicoQuei/warzone-esp
-2. Clique no botao verde **"Code"**
-3. Clique em **"Download ZIP"**
-4. Vai baixar um arquivo chamado `warzone-esp-main.zip`
+2. Mude pra branch **steam** (clique em "main" no canto superior esquerdo e selecione "steam")
+3. Clique no botao verde **"Code"**
+4. Clique em **"Download ZIP"**
+5. Vai baixar um arquivo chamado `warzone-esp-steam.zip`
 5. Clique com botao direito no ZIP → **"Extrair tudo"**
 6. Escolha extrair em `C:\warzone-esp\`
    - Se nao conseguir em C:\, pode ser na area de trabalho
@@ -121,7 +122,7 @@ setup.bat
 
 ## PASSO 5 — Abrir o Warzone
 
-1. Abra o Warzone pelo Battle.net normalmente
+1. Abra o Warzone pela Steam normalmente
 2. ENTRE NUMA PARTIDA (nao fique so no lobby — tem que estar em jogo)
 3. Vá nas configuracoes de video do Warzone:
    - **Modo de tela:** coloque **"Janela sem Bordas"** (Fullscreen Borderless)
