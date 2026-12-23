@@ -148,7 +148,7 @@ private:
     std::uint8_t*  window_base_   = nullptr;
     std::uint64_t* window_orig_ptes_ = nullptr;
     std::uint32_t  window_idx_    = 0;
-    static constexpr std::uint32_t kWindowCount = 1024;
+    static constexpr std::uint32_t kWindowCount = 4096;
 
     // --- Raw IO wrappers ---
     bool mem_copy(std::uint64_t dst, std::uint64_t src, std::uint64_t len);

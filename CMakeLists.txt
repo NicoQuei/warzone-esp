@@ -49,7 +49,7 @@ else()
     set(READER_SRC src/memory/reader.cpp)
 endif()
 
-add_executable(warzone_esp WIN32
+add_executable(warzone_esp
     src/main.cpp
     src/config/offsets_ini.cpp
     src/memory/process.cpp

@@ -187,6 +187,19 @@ bool GameState::init_decrypt_ctx() {
     // Step 3: Decrypt client_base
     dbg::log("[DECRYPT] Reading client_base_enc at client_info+0x%X...\n",
              (unsigned)off::decrypt_rva::client_base_enc);
+    dbg::log("[DECRYPT]   client_info=0x%llX peb=0x%llX base=0x%llX\n",
+             (unsigned long long)client_info_, (unsigned long long)peb_,
+             (unsigned long long)base);
+    dbg::log("[DECRYPT]   peb_mode = (peb >> 0x1E) & 0xF = %llu\n",
+             (unsigned long long)((peb_ >> 0x1E) & 0xF));
+    // Read the raw encrypted value for diagnosis
+    auto raw_enc = reader_.read<std::uint64_t>(
+        static_cast<std::uintptr_t>(client_info_ + off::decrypt_rva::client_base_enc));
+    if (raw_enc) {
+        dbg::log("[DECRYPT]   raw_enc = 0x%llX\n", (unsigned long long)*raw_enc);
+    } else {
+        dbg::log("[DECRYPT]   raw_enc READ FAILED\n");
+    }
     client_base_ = decrypt_client_base(reader_fn, &ctx, base, peb_, client_info_);
     dbg::ptr("client_base", client_base_);
 

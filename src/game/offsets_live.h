@@ -53,8 +53,8 @@ struct player {
     inline static constexpr uintptr_t pos          = 0x1780;
     inline static constexpr uintptr_t pos_data     =   0xF8;
     inline static constexpr uintptr_t team         =  0x228;
-    inline static constexpr uintptr_t stance       =    0x0;
-    inline static constexpr uintptr_t weapon_index =    0x0;
+    inline static constexpr uintptr_t stance       =  0x39A;
+    inline static constexpr uintptr_t weapon_index = 0x1D34;
     inline static constexpr uintptr_t health       =    0x0;  // UNKNOWN for Bnet — not in dump
 };
 
