@@ -82,13 +82,25 @@ IntelNalPrimitive::map_io_space(std::uint64_t pa, std::uint32_t sz) {
     buf.size                   = sz;
 
     DWORD returned = 0;
-    if (!DeviceIoControl(dev_, nal::IOCTL_CODE,
+    BOOL ok = DeviceIoControl(dev_, nal::IOCTL_CODE,
                          &buf, sizeof(buf),
                          &buf, sizeof(buf),
-                         &returned, nullptr))
+                         &returned, nullptr);
+    if (!ok) {
+        static int dbg_count = 0;
+        if (dbg_count++ < 3)
+            wprintf(L"[NAL]  MapIoSpace DeviceIoControl FAIL: err=%u PA=0x%llX sz=%u\n",
+                    GetLastError(), (unsigned long long)pa, sz);
         return std::nullopt;
+    }
 
-    if (!buf.return_virtual_address) return std::nullopt;
+    if (!buf.return_virtual_address) {
+        static int dbg_count2 = 0;
+        if (dbg_count2++ < 3)
+            wprintf(L"[NAL]  MapIoSpace returned VA=0 retval=0x%llX PA=0x%llX\n",
+                    (unsigned long long)buf.return_value, (unsigned long long)pa);
+        return std::nullopt;
+    }
     return buf.return_virtual_address;
 }
 
