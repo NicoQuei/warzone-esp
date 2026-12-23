@@ -12,7 +12,7 @@
 #ifdef _WIN32
 
 #include "autodump.h"
-#include "../driver/driverscloud.h"
+#include "../driver/intel_nal.h"
 #include <Windows.h>
 #include <TlHelp32.h>
 #include <Psapi.h>
@@ -29,7 +29,7 @@
 // helpers
 // ----------------------------------------------------------------
 
-static std::unique_ptr<DriversCloudPrimitive> g_dc;
+static std::unique_ptr<IntelNalPrimitive> g_dc;
 static uint64_t g_mod_base = 0;
 static uint32_t g_mod_size = 0;
 static uint32_t g_target_pid = 0;
@@ -733,10 +733,10 @@ DumpResult run_autodump(uint32_t pid) {
     result.success = false;
     g_target_pid = pid;
 
-    // init DriversCloud
-    g_dc = std::make_unique<DriversCloudPrimitive>();
+    // init Intel NAL driver
+    g_dc = std::make_unique<IntelNalPrimitive>();
     if (!g_dc->init()) {
-        result.warnings = "ERRO: Nao consegui inicializar o DriversCloud. O driver esta carregado?\n";
+        result.warnings = "ERRO: Nao consegui inicializar o driver Intel NAL. O driver esta carregado?\n";
         return result;
     }
 
@@ -943,7 +943,7 @@ bool write_offsets_ini(const DumpResult& r, const std::string& path) {
     }
 
     // fields not found — placeholder
-    bool has = [&](const std::string& n) {
+    auto has = [&](const std::string& n) -> bool {
         for (auto& ef : r.entity_fields) if (ef.name == n) return true;
         return false;
     };

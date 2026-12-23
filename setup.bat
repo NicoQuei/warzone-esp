@@ -33,7 +33,7 @@ if not exist "%~dp0iqvw64e.sys" (
 
 sc stop IntelNalSvc >nul 2>&1
 sc delete IntelNalSvc >nul 2>&1
-timeout /t 1 >nul
+ping -n 2 127.0.0.1 >nul 2>&1
 
 sc create IntelNalSvc type= kernel binPath= "%~dp0iqvw64e.sys"
 if %errorlevel% neq 0 (

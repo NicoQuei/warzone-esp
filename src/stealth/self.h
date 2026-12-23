@@ -15,6 +15,7 @@
 #include <cstring>
 
 #include <windows.h>
+#include <winternl.h>
 
 namespace stealth {
 
