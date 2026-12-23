@@ -34,17 +34,15 @@ void draw_status(const render::FrameContext& fc, bool attached) {
 
 } // namespace
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    // Early anti-tamper self-check. A false positive (unusual debug flags)
-    // exits cleanly; false negatives are fine — this is best-effort.
+int main() {
+    SetConsoleTitleW(L"WZ-ESP Debug");
+
     if (stealth::suspicious_debug_state()) {
+        wprintf(L"[FAIL] Anti-tamper check falhou\n");
+        system("pause");
         return 0;
     }
 
-    // Load offsets.ini sitting next to the exe. Fields not in the INI stay
-    // at their header defaults (UNKNOWN), and the resolver refuses to run
-    // until they are known — which keeps the UI from painting garbage.
-    // With hardcoded offsets (build 0x6A6D4AEF), INI is optional fallback
     const auto ini_path = exe_dir() + L"\\offsets.ini";
     if (std::filesystem::exists(ini_path))
         cfg::load_offsets_ini(ini_path.c_str());
@@ -52,39 +50,47 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     game::GameState gs;
     const bool attached = gs.start();
     if (!attached) {
-        // Show error in a message box for non-technical users
         auto err = gs.latest_error();
         if (!err.empty()) {
-            MessageBoxW(nullptr, err.c_str(), L"WZ-ESP", MB_ICONWARNING);
+            wprintf(L"[FAIL] %ls\n", err.c_str());
         }
-    }
-
-    render::Overlay overlay;
-    // Random per-session window-class name — no static string to signature.
-    const auto cls = stealth::random_class_name();
-    if (!overlay.create(cls.c_str())) {
-        MessageBoxW(nullptr, L"Overlay creation failed.", L"", MB_ICONERROR);
+        wprintf(L"\nPressione Enter para sair...\n");
+        system("pause");
         return 1;
     }
 
-    // Wipe our own PE headers once rendering is up and running, so a memory
-    // dump of this process does not expose the DOS stub, NT headers, section
-    // table or import names at a stable offset. Everything after this point
-    // only needs the hashed import resolver.
+    render::Overlay overlay;
+    const auto cls = stealth::random_class_name();
+    wprintf(L"[INIT] Criando overlay...\n");
+    if (!overlay.create(cls.c_str())) {
+        wprintf(L"[FAIL] Overlay creation failed.\n");
+        system("pause");
+        return 1;
+    }
+    wprintf(L"[OK]   Overlay criado. Jogo deve mostrar ESP.\n");
+    wprintf(L"[INFO] F7 = toggle ESP | F8 = sair\n");
+
     stealth::wipe_own_headers();
 
-    overlay.run([&](const render::FrameContext& fc) {
-        if (!attached) {
-            draw_status(fc, false);
-            return;
-        }
-        const auto snap = gs.copy_latest();
-        features::draw_esp(fc, snap);
-        features::draw_radar(fc, snap);
-        features::draw_crosshair(fc);
-        draw_status(fc, true);
-    });
+    __try {
+        overlay.run([&](const render::FrameContext& fc) {
+            if (!attached) {
+                draw_status(fc, false);
+                return;
+            }
+            const auto snap = gs.copy_latest();
+            features::draw_esp(fc, snap);
+            features::draw_radar(fc, snap);
+            features::draw_crosshair(fc);
+            draw_status(fc, true);
+        });
+    } __except(EXCEPTION_EXECUTE_HANDLER) {
+        wprintf(L"\n[CRASH] Excecao no overlay loop: 0x%08lX\n",
+                GetExceptionCode());
+    }
 
     gs.stop();
+    wprintf(L"\n[EXIT] Programa encerrado.\n");
+    system("pause");
     return 0;
 }
