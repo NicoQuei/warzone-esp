@@ -9,8 +9,10 @@
 //   case 0x19 — MapIoSpace(pa, size)            MmMapIoSpace wrapper
 //   case 0x1A — UnmapIoSpace(va, size)          MmUnmapIoSpace wrapper
 //
-// SHA256 of the known vulnerable build:
+// SHA256 of known vulnerable builds (all share the same IOCTL interface):
 //   4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
+//   2d2c7ee9547738a8a676ab785c151e8b48ed40fe7cf6174650814c7f5f58513b
+//   1f8168036d636aad1680dd0f577ef9532dbb2dad3591d63e752b0ba3ee6fd501
 //
 // Device path: \\.\Nal
 // Signed by Intel Corporation / VeriSign Class 3 Code Signing 2010 CA

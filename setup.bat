@@ -26,8 +26,7 @@ if not exist "%~dp0iqvw64e.sys" (
     echo        %~dp0
     echo.
     echo Onde conseguir: procure "iqvw64e.sys" no Google ou em repositorios
-    echo conhecidos. SHA256 esperado:
-    echo   4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
+    echo conhecidos. Veja o QUICKSTART.md para hashes validos.
     pause
     exit /b 1
 )

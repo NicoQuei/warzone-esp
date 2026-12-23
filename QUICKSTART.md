@@ -31,9 +31,12 @@ Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
 O ESP precisa de um driver especial pra ler a memoria do jogo. Usamos o **iqvw64e.sys** — um driver de diagnostico de rede da Intel que tem uma vulnerabilidade conhecida (CVE-2015-2291).
 
-**SHA256 do arquivo correto:**
+**SHA256 de versoes conhecidas (qualquer uma serve):**
 ```
-4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
+4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b  (v1.03.0.7)
+2d2c7ee9547738a8a676ab785c151e8b48ed40fe7cf6174650814c7f5f58513b  (v1.03.0.6)
+1f8168036d636aad1680dd0f577ef9532dbb2dad3591d63e752b0ba3ee6fd501  (v1.3.2.16)
+37c637a74bf20d7630281581a8fae124200920df11ad7cd68c14c26cc12c5ec9  (v1.3.2.17)
 ```
 
 ### Como conseguir o arquivo:
@@ -51,10 +54,7 @@ O ESP precisa de um driver especial pra ler a memoria do jogo. Usamos o **iqvw64
 ```
 Get-FileHash "CAMINHO\DO\ARQUIVO\iqvw64e.sys" -Algorithm SHA256
 ```
-3. O hash tem que ser exatamente:
-```
-4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b
-```
+3. O hash tem que ser um dos listados acima (no PASSO 2)
 
 ### Colocar o arquivo no lugar certo:
 
