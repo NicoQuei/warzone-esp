@@ -72,22 +72,17 @@ int main() {
 
     stealth::wipe_own_headers();
 
-    __try {
-        overlay.run([&](const render::FrameContext& fc) {
-            if (!attached) {
-                draw_status(fc, false);
-                return;
-            }
-            const auto snap = gs.copy_latest();
-            features::draw_esp(fc, snap);
-            features::draw_radar(fc, snap);
-            features::draw_crosshair(fc);
-            draw_status(fc, true);
-        });
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
-        wprintf(L"\n[CRASH] Excecao no overlay loop: 0x%08lX\n",
-                GetExceptionCode());
-    }
+    overlay.run([&](const render::FrameContext& fc) {
+        if (!attached) {
+            draw_status(fc, false);
+            return;
+        }
+        const auto snap = gs.copy_latest();
+        features::draw_esp(fc, snap);
+        features::draw_radar(fc, snap);
+        features::draw_crosshair(fc);
+        draw_status(fc, true);
+    });
 
     gs.stop();
     wprintf(L"\n[EXIT] Programa encerrado.\n");
