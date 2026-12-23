@@ -7,6 +7,8 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <winternl.h>
+#include <psapi.h>
+#pragma comment(lib, "psapi.lib")
 #else
 static inline bool DeviceIoControl(...) { return false; }
 static inline void* CreateFileW(...) { return INVALID_HANDLE_VALUE; }
@@ -158,20 +160,41 @@ IntelNalPrimitive::translate(std::uint64_t cr3, std::uint64_t va) {
 
 bool IntelNalPrimitive::resolve_ntoskrnl() {
 #ifdef _WIN32
+    // Method 1: EnumDeviceDrivers (psapi) — more reliable on Win11
+    {
+        LPVOID drivers[1024];
+        DWORD cb_needed = 0;
+        if (EnumDeviceDrivers(drivers, sizeof(drivers), &cb_needed)) {
+            if (cb_needed >= sizeof(LPVOID) && drivers[0]) {
+                nt_base_ = reinterpret_cast<std::uintptr_t>(drivers[0]);
+                wprintf(L"[NAL]  ntoskrnl base = 0x%llX (via EnumDeviceDrivers)\n",
+                        (unsigned long long)nt_base_);
+                return true;
+            }
+        }
+        wprintf(L"[NAL]  EnumDeviceDrivers falhou (err=%u), tentando NtQuerySystemInformation...\n",
+                GetLastError());
+    }
+
+    // Method 2: NtQuerySystemInformation fallback
     constexpr ULONG SystemModuleInformation = 11;
     using QSI = NTSTATUS(NTAPI*)(ULONG, PVOID, ULONG, PULONG);
     auto nt = GetModuleHandleW(L"ntdll.dll");
-    if (!nt) return false;
+    if (!nt) { wprintf(L"[NAL]  ntdll nao encontrada\n"); return false; }
     auto fn = reinterpret_cast<QSI>(GetProcAddress(nt, "NtQuerySystemInformation"));
-    if (!fn) return false;
+    if (!fn) { wprintf(L"[NAL]  NtQuerySystemInformation nao encontrada\n"); return false; }
 
     ULONG need = 0;
-    fn(SystemModuleInformation, nullptr, 0, &need);
+    auto st = fn(SystemModuleInformation, nullptr, 0, &need);
+    wprintf(L"[NAL]  NtQSI probe: status=0x%lX need=%u\n", (unsigned long)st, need);
     if (!need) return false;
     std::vector<std::uint8_t> buf(static_cast<std::size_t>(need) * 2);
-    if (fn(SystemModuleInformation, buf.data(),
-           static_cast<ULONG>(buf.size()), &need) < 0)
+    st = fn(SystemModuleInformation, buf.data(),
+            static_cast<ULONG>(buf.size()), &need);
+    if (st < 0) {
+        wprintf(L"[NAL]  NtQSI falhou: status=0x%lX\n", (unsigned long)st);
         return false;
+    }
 
     struct SYS_MOD {
         PVOID Reserved[2]; PVOID Base; ULONG Size; ULONG Flags;
@@ -182,6 +205,7 @@ bool IntelNalPrimitive::resolve_ntoskrnl() {
 
     auto* smi = reinterpret_cast<SYS_MOD_INFO*>(buf.data());
     nt_base_ = reinterpret_cast<std::uintptr_t>(smi->Module[0].Base);
+    wprintf(L"[NAL]  ntoskrnl base = 0x%llX (via NtQSI)\n", (unsigned long long)nt_base_);
     return nt_base_ != 0;
 #else
     return false;
