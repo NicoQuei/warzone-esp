@@ -1,4 +1,4 @@
-# TUTORIAL COMPLETO — Warzone ESP
+# TUTORIAL COMPLETO — Warzone ESP (Battle.net)
 
 Leia TUDO antes de fazer. Cada passo tem que ser na ordem.
 
