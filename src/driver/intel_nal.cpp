@@ -472,6 +472,49 @@ IntelNalPrimitive::get_process_cr3(DWORD pid) {
 }
 
 // ============================================================================
+// Process PEB lookup — walk ActiveProcessLinks, scan EPROCESS for PEB
+// ============================================================================
+
+std::optional<std::uint64_t>
+IntelNalPrimitive::get_process_peb(DWORD pid) {
+    std::uint64_t head_flink = 0;
+    if (!kread(system_eproc_ + off_links_, &head_flink, 8)) return std::nullopt;
+
+    std::uint64_t cur = head_flink;
+    for (int guard = 0; guard < 4096; ++guard) {
+        auto eproc = cur - off_links_;
+        std::uint64_t epid = 0;
+        if (!kread(eproc + off_pid_, &epid, 8)) break;
+
+        if (static_cast<DWORD>(epid) == pid) {
+            // Scan EPROCESS for PEB: a page-aligned user-mode pointer
+            // PEB is typically in range 0x300-0x600 of EPROCESS
+            std::uint8_t buf[0x700]{};
+            if (!kread(eproc + 0x300, buf, sizeof(buf))) break;
+
+            for (std::uint32_t off = 0; off < 0x700; off += 8) {
+                std::uint64_t val = 0;
+                std::memcpy(&val, buf + off, 8);
+                // PEB: user-mode, page-aligned, in typical PEB range
+                if (val > 0x10000 && val < 0x00007FFFFFFFFFFFULL && (val & 0xFFF) == 0) {
+                    wprintf(L"[NAL]  PEB candidate at EPROCESS+0x%X = 0x%llX\n",
+                            0x300 + off, (unsigned long long)val);
+                    return val;
+                }
+            }
+            wprintf(L"[NAL]  PEB not found in EPROCESS scan\n");
+            break;
+        }
+
+        std::uint64_t next = 0;
+        if (!kread(cur, &next, 8)) break;
+        if (next == head_flink) break;
+        cur = next;
+    }
+    return std::nullopt;
+}
+
+// ============================================================================
 // Direct process memory read (for the ESP)
 // ============================================================================
 

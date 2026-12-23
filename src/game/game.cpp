@@ -71,7 +71,7 @@ bool GameState::start() {
         auto read_cb = [](std::uintptr_t addr, void* out, std::size_t n, void* ctx) -> bool {
             return static_cast<mem::Reader*>(ctx)->read_bytes(addr, out, n);
         };
-        auto mm = mem::find_main_module(pid_, read_cb, &reader_);
+        auto mm = mem::find_main_module(reader_.get_peb_address(), read_cb, &reader_);
         if (!mm) {
             dbg::log("[FAIL] Modulo '%ls' nao encontrado\n", s.module_name);
             error_ = L"Modulo do jogo nao encontrado.";
