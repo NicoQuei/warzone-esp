@@ -101,7 +101,7 @@ std::optional<MainModuleInfo> find_main_module(DWORD pid, ReadFn read_fn, void* 
     if (!hProc) return std::nullopt;
 
     // Get PEB address via NtQueryInformationProcess(ProcessBasicInformation)
-    using NQQSI = NTSTATUS(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    using NQQSI = LONG(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
     auto ntdll = GetModuleHandleW(L"ntdll.dll");
     auto fn = reinterpret_cast<NQQSI>(GetProcAddress(ntdll, "NtQueryInformationProcess"));
     if (!fn) { CloseHandle(hProc); return std::nullopt; }
