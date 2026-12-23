@@ -5,6 +5,7 @@
 #include "game/offsets_live.h"
 #include <cmath>
 #include <cstring>
+#include <cstdio>
 
 #ifdef _MSC_VER
 #include <intrin.h>
