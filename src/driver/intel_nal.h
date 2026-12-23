@@ -139,6 +139,7 @@ private:
     std::uintptr_t nt_add_atom_   = 0;
     std::uint8_t   atom_orig_[12] = {};
     std::uintptr_t alloc_pool_    = 0;
+    std::uintptr_t mm_get_virt_   = 0; // MmGetVirtualForPhysical
 
     // --- Raw IO wrappers ---
     bool mem_copy(std::uint64_t dst, std::uint64_t src, std::uint64_t len);
