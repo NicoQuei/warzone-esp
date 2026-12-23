@@ -83,7 +83,25 @@ Get-FileHash "CAMINHO\DO\ARQUIVO\iqvw64e.sys" -Algorithm SHA256
 
 ---
 
-## PASSO 4 — Compilar o projeto
+## PASSO 4 — Desligar Integridade de Memoria (OBRIGATORIO)
+
+**SEM ISSO O DRIVER NAO CARREGA. Faca antes de compilar.**
+
+1. Aperte **Win + I** (abre Configuracoes do Windows)
+2. Clique em **Privacidade e Seguranca** (no menu da esquerda)
+3. Clique em **Seguranca do Windows**
+4. Clique em **Seguranca do dispositivo**
+5. Clique em **Detalhes do Isolamento de nucleo**
+6. DESLIGUE a opcao **"Integridade de memoria"**
+   - Se ja estiver desligada, pule pro Passo 5
+7. **REINICIE o computador**
+8. Depois de reiniciar, va pro Passo 5
+
+**Se nao achar:** no Windows 10, o caminho pode ser Configuracoes → Atualizacao e Seguranca → Seguranca do Windows → Seguranca do dispositivo.
+
+---
+
+## PASSO 5 — Compilar o projeto
 
 Aqui eh onde a maioria erra. PRESTE ATENCAO:
 
@@ -113,24 +131,24 @@ setup.bat
 
 **Se der erro "cmake nao encontrado":** voce nao abriu o Developer Command Prompt certo. Fecha e abre de novo, procurando "Developer Command Prompt for VS 2022" no menu Iniciar.
 
-**Se der erro sobre o driver / "falha ao iniciar servico":** veja o PASSO EXTRA la embaixo.
+**Se der erro sobre o driver / "falha ao iniciar servico":** voce nao fez o Passo 4 (desligar integridade de memoria) ou nao reiniciou o PC depois.
 
 **Resultado:** dentro da pasta vai ter `build\Release\warzone_esp.exe`
 
 ---
 
-## PASSO 5 — Abrir o Warzone
+## PASSO 6 — Abrir o Warzone
 
 1. Abra o Warzone pelo Battle.net normalmente
 2. ENTRE NUMA PARTIDA (nao fique so no lobby — tem que estar em jogo)
-3. Vá nas configuracoes de video do Warzone:
+3. Va nas configuracoes de video do Warzone:
    - **Modo de tela:** coloque **"Janela sem Bordas"** (Fullscreen Borderless)
    - Se estiver em "Tela Cheia Exclusiva" o overlay nao vai aparecer por cima
 4. Minimize o jogo com **Alt+Tab**
 
 ---
 
-## PASSO 6 — Rodar o ESP
+## PASSO 7 — Rodar o ESP
 
 1. No mesmo Developer Command Prompt (ou abra outro como admin):
 
@@ -151,7 +169,7 @@ build\Release\warzone_esp.exe
 
 ---
 
-## PASSO 7 — Quando terminar de jogar
+## PASSO 8 — Quando terminar de jogar
 
 1. Feche o ESP (F8 ou feche a janela)
 2. No Developer Command Prompt como admin, rode:
@@ -162,21 +180,6 @@ cleanup.bat
 ```
 
 Isso remove o driver. Importante fazer isso depois de jogar.
-
----
-
-## PASSO EXTRA — Desligar Integridade de Memoria
-
-Se o driver nao carregou (erro no setup.bat), voce precisa desligar uma protecao do Windows:
-
-1. Aperte **Win + I** (abre Configuracoes)
-2. Clique em **Privacidade e Seguranca** (no menu da esquerda)
-3. Clique em **Seguranca do Windows**
-4. Clique em **Seguranca do dispositivo**
-5. Clique em **Detalhes do Isolamento de nucleo**
-6. DESLIGUE a opcao **"Integridade de memoria"**
-7. **REINICIE o computador**
-8. Depois de reiniciar, tente o Passo 4 de novo
 
 ---
 
@@ -204,7 +207,7 @@ Se o driver nao carregou (erro no setup.bat), voce precisa desligar uma protecao
 
 ### "Cannot open \\.\Nal"
 - O driver nao esta carregado. Rode `setup.bat` como administrador.
-- Se ja rodou e deu erro, veja o PASSO EXTRA (Memory Integrity).
+- Se ja rodou e deu erro, faca o Passo 4 (Desligar Integridade de Memoria) e reinicie o PC.
 
 ---
 
