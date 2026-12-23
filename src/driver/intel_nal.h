@@ -117,6 +117,7 @@ public:
                              void* out, std::size_t n);
 
     std::optional<std::uint64_t> get_process_cr3(DWORD pid);
+    std::optional<std::uint64_t> get_process_peb(DWORD pid);
     std::optional<std::uint64_t> translate(std::uint64_t cr3, std::uint64_t va);
 
 private:

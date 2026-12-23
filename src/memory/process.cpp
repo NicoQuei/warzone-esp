@@ -95,31 +95,8 @@ std::optional<ModuleInfo> find_module(HANDLE process, std::wstring_view module_n
     return std::nullopt;
 }
 
-std::optional<MainModuleInfo> find_main_module(DWORD pid, ReadFn read_fn, void* ctx) noexcept {
-    // Open minimal handle — PROCESS_QUERY_LIMITED_INFORMATION is very low access
-    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!hProc) return std::nullopt;
-
-    // Get PEB address via NtQueryInformationProcess(ProcessBasicInformation)
-    using NQQSI = LONG(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
-    auto ntdll = GetModuleHandleW(L"ntdll.dll");
-    auto fn = reinterpret_cast<NQQSI>(GetProcAddress(ntdll, "NtQueryInformationProcess"));
-    if (!fn) { CloseHandle(hProc); return std::nullopt; }
-
-    struct PBI {
-        PVOID Reserved1;
-        PVOID PebBaseAddress;
-        PVOID Reserved2[2];
-        ULONG_PTR UniqueProcessId;
-        PVOID Reserved3;
-    } pbi{};
-
-    ULONG ret_len = 0;
-    auto st = fn(hProc, 0 /*ProcessBasicInformation*/, &pbi, sizeof(pbi), &ret_len);
-    CloseHandle(hProc);
-    if (st < 0 || !pbi.PebBaseAddress) return std::nullopt;
-
-    auto peb_addr = reinterpret_cast<std::uintptr_t>(pbi.PebBaseAddress);
+std::optional<MainModuleInfo> find_main_module(std::uint64_t peb_addr, ReadFn read_fn, void* ctx) noexcept {
+    if (!peb_addr) return std::nullopt;
     wprintf(L"[MOD]  PEB = 0x%llX\n", (unsigned long long)peb_addr);
 
     // Read PEB.ImageBaseAddress (offset 0x10 on x64)

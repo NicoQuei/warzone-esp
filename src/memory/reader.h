@@ -39,6 +39,7 @@ public:
 
     bool is_attached() const noexcept { return proc_ != nullptr; }
     HANDLE raw_handle() const noexcept { return proc_; }
+    std::uint64_t get_peb_address() const noexcept;
 
     bool read_bytes(std::uintptr_t addr, void* out, std::size_t n) const noexcept;
 
