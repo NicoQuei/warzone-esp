@@ -157,7 +157,7 @@ bool IntelNalPrimitive::find_pte_base() {
     for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
         if (std::memcmp(sec[i].Name, ".text", 5) == 0) {
             text_rva  = sec[i].VirtualAddress;
-            text_size = sec[i].Misc; // VirtualSize
+            text_size = sec[i].SizeOfRawData;
             break;
         }
     }
