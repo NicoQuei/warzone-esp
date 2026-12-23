@@ -55,11 +55,11 @@ bool GameState::start() {
     dbg::log("[OK]   PID = %u\n", pid_);
 
     if (!reader_.attach_dev_handle(pid_)) {
-        dbg::log("[FAIL] DriversCloud attach falhou\n");
-        error_ = L"Falha ao conectar DriversCloud. Verifique se o driver esta carregado.";
+        dbg::log("[FAIL] Driver attach falhou\n");
+        error_ = L"Falha ao conectar driver Intel NAL. Verifique se o driver esta carregado (sc start IntelNalSvc).";
         return false;
     }
-    dbg::log("[OK]   DriversCloud attached\n");
+    dbg::log("[OK]   Driver attached\n");
 
     auto mod = mem::find_module(reader_.raw_handle(), s.module_name);
     if (!mod) {
