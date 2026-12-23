@@ -262,7 +262,7 @@ bool IntelNalPrimitive::detect_eprocess_layout() {
     }
     wprintf(L"[NAL]  System CR3 = 0x%llX\n", (unsigned long long)dtb);
 
-    for (std::uint32_t off = 0x200; off < 0x900; off += 8) {
+    for (std::uint32_t off = 0x080; off < 0x900; off += 8) {
         std::uint64_t val = 0;
         std::memcpy(&val, eproc + off, 8);
         if (val != 4) continue;
