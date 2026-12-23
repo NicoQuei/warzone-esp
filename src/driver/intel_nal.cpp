@@ -278,7 +278,24 @@ bool IntelNalPrimitive::detect_eprocess_layout() {
         wprintf(L"[NAL]  EPROCESS offsets: PID=0x%X Links=0x%X\n", off_pid_, off_links_);
         return true;
     }
-    wprintf(L"[NAL]  PID=4 nao encontrado no EPROCESS scan (0x200-0x900)\n");
+    // Dump all offsets where value == 4 in the whole buffer
+    wprintf(L"[NAL]  PID=4 nao encontrado no scan padrao. Buscando em todo o buffer...\n");
+    for (std::uint32_t off = 0; off < sizeof(eproc) - 24; off += 8) {
+        std::uint64_t val = 0;
+        std::memcpy(&val, eproc + off, 8);
+        if (val == 4) {
+            std::uint64_t flink = 0, blink = 0;
+            std::memcpy(&flink, eproc + off + 8,  8);
+            std::memcpy(&blink, eproc + off + 16, 8);
+            wprintf(L"[NAL]  offset 0x%03X: val=4  flink=0x%llX  blink=0x%llX",
+                    off, (unsigned long long)flink, (unsigned long long)blink);
+            constexpr std::uint64_t K_LO = 0xFFFF'0000'0000'0000ULL;
+            if ((flink & K_LO) == K_LO && (blink & K_LO) == K_LO)
+                wprintf(L"  <-- MATCH!\n");
+            else
+                wprintf(L"\n");
+        }
+    }
     return false;
 }
 
