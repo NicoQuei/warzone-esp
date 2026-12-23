@@ -235,16 +235,32 @@ std::uintptr_t IntelNalPrimitive::resolve_export(const char* fn_name) {
 
 bool IntelNalPrimitive::detect_eprocess_layout() {
     auto ptr_va = resolve_export("PsInitialSystemProcess");
-    if (!ptr_va) return false;
+    if (!ptr_va) {
+        wprintf(L"[NAL]  PsInitialSystemProcess export nao encontrado\n");
+        return false;
+    }
+    wprintf(L"[NAL]  PsInitialSystemProcess VA = 0x%llX\n", (unsigned long long)ptr_va);
 
-    if (!kread(ptr_va, &system_eproc_, 8) || !system_eproc_) return false;
+    if (!kread(ptr_va, &system_eproc_, 8) || !system_eproc_) {
+        wprintf(L"[NAL]  kread PsInitialSystemProcess falhou (eproc=0x%llX)\n",
+                (unsigned long long)system_eproc_);
+        return false;
+    }
+    wprintf(L"[NAL]  System EPROCESS = 0x%llX\n", (unsigned long long)system_eproc_);
 
     std::uint8_t eproc[0x600];
-    if (!kread(system_eproc_, eproc, sizeof(eproc))) return false;
+    if (!kread(system_eproc_, eproc, sizeof(eproc))) {
+        wprintf(L"[NAL]  kread EPROCESS body falhou\n");
+        return false;
+    }
 
     std::uint64_t dtb = 0;
     std::memcpy(&dtb, eproc + kDirTableOff, 8);
-    if (!dtb) return false;
+    if (!dtb) {
+        wprintf(L"[NAL]  DirectoryTableBase = 0 (offset 0x%X)\n", kDirTableOff);
+        return false;
+    }
+    wprintf(L"[NAL]  System CR3 = 0x%llX\n", (unsigned long long)dtb);
 
     for (std::uint32_t off = 0x200; off < 0x5F0; off += 8) {
         std::uint64_t val = 0;
@@ -259,8 +275,10 @@ bool IntelNalPrimitive::detect_eprocess_layout() {
 
         off_pid_   = off;
         off_links_ = off + 8;
+        wprintf(L"[NAL]  EPROCESS offsets: PID=0x%X Links=0x%X\n", off_pid_, off_links_);
         return true;
     }
+    wprintf(L"[NAL]  PID=4 nao encontrado no EPROCESS scan (0x200-0x5F0)\n");
     return false;
 }
 
