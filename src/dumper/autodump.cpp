@@ -29,7 +29,7 @@
 // helpers
 // ----------------------------------------------------------------
 
-static std::unique_ptr<IntelNalPrimitive> g_dc;
+static std::unique_ptr<drv::IntelNalPrimitive> g_dc;
 static uint64_t g_mod_base = 0;
 static uint32_t g_mod_size = 0;
 static uint32_t g_target_pid = 0;
@@ -734,7 +734,7 @@ DumpResult run_autodump(uint32_t pid) {
     g_target_pid = pid;
 
     // init Intel NAL driver
-    g_dc = std::make_unique<IntelNalPrimitive>();
+    g_dc = std::make_unique<drv::IntelNalPrimitive>();
     if (!g_dc->init()) {
         result.warnings = "ERRO: Nao consegui inicializar o driver Intel NAL. O driver esta carregado?\n";
         return result;
