@@ -761,6 +761,35 @@ IntelNalPrimitive::get_process_peb(DWORD pid) {
         if (static_cast<DWORD>(epid) == pid) {
             wprintf(L"[NAL]  Found target EPROCESS at 0x%llX\n", (unsigned long long)eproc);
 
+            auto cr3 = get_process_cr3(pid);
+            if (!cr3) break;
+
+            // Helper to validate PEB: read PEB.ImageBaseAddress (+0x10), check MZ
+            auto validate_peb = [&](std::uint64_t peb_va) -> bool {
+                if (peb_va < 0x10000 || peb_va > 0x7FFFFFFFFFFFULL) return false;
+                if (peb_va & 0xFFF) return false;
+                std::uint64_t img_base = 0;
+                if (!read_process_memory(pid, peb_va + 0x10, &img_base, 8)) return false;
+                if (img_base < 0x10000 || img_base > 0x7FFFFFFFFFFFULL) return false;
+                std::uint16_t mz = 0;
+                if (!read_process_memory(pid, img_base, &mz, 2)) return false;
+                return mz == 0x5A4D;
+            };
+
+            // Try known EPROCESS PEB offsets for Windows 11 24H2 first
+            constexpr std::uint32_t known_peb_offsets[] = {
+                0x550, 0x548, 0x558, 0x3F8, 0x3E8, 0x560,
+            };
+            for (auto off : known_peb_offsets) {
+                std::uint64_t val = 0;
+                if (kread(eproc + off, &val, 8) && validate_peb(val)) {
+                    wprintf(L"[NAL]  PEB at known offset +0x%X = 0x%llX (validated)\n",
+                            off, (unsigned long long)val);
+                    return val;
+                }
+            }
+
+            // Fallback: brute-force scan EPROCESS, collect ALL valid candidates
             constexpr std::uint32_t kScanStart = 0x200;
             constexpr std::uint32_t kScanSize  = 0xA00;
             std::uint8_t buf[kScanSize]{};
@@ -769,35 +798,25 @@ IntelNalPrimitive::get_process_peb(DWORD pid) {
                 break;
             }
 
-            auto cr3 = get_process_cr3(pid);
-            if (!cr3) break;
-
+            std::uint64_t best_peb = 0;
+            std::uint32_t best_off = 0;
             int candidates = 0;
             for (std::uint32_t off = 0; off < kScanSize; off += 8) {
                 std::uint64_t val = 0;
                 std::memcpy(&val, buf + off, 8);
-                if (val >= 0x10000 && val < 0x00007FFFFFFFFFFFULL && (val & 0xFFF) == 0) {
-                    wprintf(L"[NAL]  UM ptr at +0x%X = 0x%llX",
+                if (validate_peb(val)) {
+                    wprintf(L"[NAL]  PEB candidate at +0x%X = 0x%llX\n",
                             kScanStart + off, (unsigned long long)val);
-
-                    std::uint64_t img_base = 0;
-                    bool read_ok = read_process_memory(pid, val + 0x10, &img_base, 8);
-                    if (read_ok && img_base >= 0x10000 && img_base < 0x7FFFFFFFFFFFULL) {
-                        std::uint16_t mz = 0;
-                        bool mz_ok = read_process_memory(pid, img_base, &mz, 2);
-                        if (mz_ok && mz == 0x5A4D) {
-                            wprintf(L" -> ImageBase=0x%llX MZ OK!\n", (unsigned long long)img_base);
-                            return val;
-                        }
-                        wprintf(L" -> ImageBase=0x%llX mz=%04X\n",
-                                (unsigned long long)img_base, (unsigned)mz);
-                    } else {
-                        wprintf(L" -> read_img %s base=0x%llX\n",
-                                read_ok ? L"range_fail" : L"FAIL",
-                                (unsigned long long)img_base);
-                    }
+                    // Prefer higher offset (PEB is typically after other fields)
+                    best_peb = val;
+                    best_off = kScanStart + off;
                     ++candidates;
                 }
+            }
+            if (best_peb) {
+                wprintf(L"[NAL]  Using PEB at +0x%X = 0x%llX (%d candidates found)\n",
+                        best_off, (unsigned long long)best_peb, candidates);
+                return best_peb;
             }
             wprintf(L"[NAL]  PEB not found (%d candidates tested)\n", candidates);
             break;
