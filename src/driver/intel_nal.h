@@ -23,8 +23,11 @@
 //      The driver runs in the calling thread's context so usermode
 //      addresses are accessible as source or destination.
 //
-//   2) Physical memory read — MapIoSpace → MemCopy → UnmapIoSpace.
-//      Used for page-table walks when reading another process's memory.
+//   2) Physical memory read — PTE remapping method.
+//      Finds PTE_BASE from ntoskrnl, allocates window pages, modifies
+//      their PTEs to point to target physical pages, reads via MemCopy.
+//      Works on Windows 11 24H2 where MmMapIoSpace(MmNonCached) fails
+//      for RAM pages.
 //
 //   3) Arbitrary kernel call — NtAddAtom hook method. Patches the
 //      first bytes of NtAddAtom in ntoskrnl with a jmp to the target
@@ -140,11 +143,25 @@ private:
     std::uint8_t   atom_orig_[12] = {};
     std::uintptr_t alloc_pool_    = 0;
 
+    // PTE remapping state
+    std::uint64_t  pte_base_      = 0;
+    std::uint8_t*  window_base_   = nullptr;
+    std::uint64_t* window_orig_ptes_ = nullptr;
+    std::uint32_t  window_idx_    = 0;
+    static constexpr std::uint32_t kWindowCount = 1024;
+
     // --- Raw IO wrappers ---
     bool mem_copy(std::uint64_t dst, std::uint64_t src, std::uint64_t len);
     bool phys_read(std::uint64_t pa, void* out, std::size_t n);
+    std::optional<std::uint64_t> get_phys_addr(std::uint64_t va);
     std::optional<std::uint64_t> map_io_space(std::uint64_t pa, std::uint32_t sz);
     bool unmap_io_space(std::uint64_t va, std::uint32_t sz);
+
+    // --- PTE remapping ---
+    bool find_pte_base();
+    bool init_phys_window();
+    void free_phys_window();
+    bool phys_read_pte(std::uint64_t pa, void* out, std::size_t n);
 
     // --- Setup helpers ---
     bool resolve_ntoskrnl();
