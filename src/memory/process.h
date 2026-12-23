@@ -20,10 +20,16 @@ struct ModuleInfo {
 // std::nullopt if none is running.
 std::optional<DWORD> find_process_by_name(std::wstring_view image_name) noexcept;
 
-// Finds a module loaded into `pid` by image name. The handle MUST be a kernel
-// driver IOCTL interface in a stealthy build; the user-mode OpenProcess path
-// here is for development on an unprotected test target only and is replaced
-// by the Reader abstraction in production.
+// Finds a module loaded into `pid` by image name.
 std::optional<ModuleInfo> find_module(HANDLE process, std::wstring_view module_name) noexcept;
+
+// Gets the main module base and size using PROCESS_QUERY_LIMITED_INFORMATION
+// + PE header reading via a reader callback. Does not open a VM_READ handle.
+struct MainModuleInfo {
+    std::uintptr_t base{0};
+    std::uint32_t  size{0};
+};
+using ReadFn = bool(*)(std::uintptr_t addr, void* out, std::size_t n, void* ctx);
+std::optional<MainModuleInfo> find_main_module(DWORD pid, ReadFn read_fn, void* ctx) noexcept;
 
 } // namespace mem
